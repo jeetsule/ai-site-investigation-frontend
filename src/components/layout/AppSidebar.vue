@@ -1,0 +1,256 @@
+<template>
+  <aside :class="['app-sidebar', collapsed ? 'sidebar-collapsed' : 'sidebar-expanded']">
+    <div class="sidebar-overlay"></div>
+    <div class="sidebar-grid"></div>
+
+    <div class="sidebar-top d-flex align-items-center justify-content-between gap-2">
+      <div v-if="!collapsed" class="sidebar-brand-wrap">
+        <div class="sidebar-brand-badge">GMC</div>
+        <div>
+          <div class="sidebar-brand">SIR Platform</div>
+          <div class="sidebar-brand-subtitle">AI Site Investigation Report</div>
+        </div>
+      </div>
+
+      <button
+        class="btn btn-sm sidebar-toggle"
+        @click="$emit('toggle')"
+        aria-label="Toggle sidebar"
+      >
+        <span v-if="collapsed">☰</span>
+        <span v-else>✕</span>
+      </button>
+    </div>
+
+    <nav class="nav flex-column sidebar-nav">
+      <button
+        class="nav-link-custom"
+        :class="{ active: activeKey === 'dashboard' }"
+        type="button"
+        @click="go('/dashboard')"
+      >
+        <span class="nav-icon">📊</span>
+        <span v-if="!collapsed">Dashboard</span>
+      </button>
+
+      <button
+        class="nav-link-custom"
+        :class="{ active: activeKey === 'new-sir' }"
+        type="button"
+        @click="go('/sir-wizard')"
+      >
+        <span class="nav-icon">📝</span>
+        <span v-if="!collapsed">New SIR</span>
+      </button>
+      <!--
+      <button class="nav-link-custom" type="button">
+        <span class="nav-icon">📁</span>
+        <span v-if="!collapsed">Reports</span>
+      </button>
+
+      <button class="nav-link-custom" type="button">
+        <span class="nav-icon">🤖</span>
+        <span v-if="!collapsed">AI Insights</span>
+      </button>
+    -->
+
+      <button class="nav-link-custom" type="button">
+        <span class="nav-icon">👥</span>
+        <span v-if="!collapsed">Users</span>
+      </button>
+
+      <button class="nav-link-custom" type="button">
+        <span class="nav-icon">⚙️</span>
+        <span v-if="!collapsed">Settings</span>
+      </button>
+    </nav>
+
+    <div v-if="!collapsed" class="sidebar-footer-note mt-auto">
+      <div class="sidebar-footer-kicker">Secure workspace</div>
+      <div>Built for GMC Site / Civil teams</div>
+    </div>
+  </aside>
+</template>
+
+<script setup lang="ts">
+import { useRouter } from "vue-router";
+
+defineProps<{
+  collapsed: boolean;
+  activeKey: string;
+}>();
+
+defineEmits<{
+  (e: "toggle"): void;
+}>();
+
+const router = useRouter();
+
+function go(path: string) {
+  router.push(path);
+}
+</script>
+
+<style scoped>
+.app-sidebar {
+  position: relative;
+  background: linear-gradient(180deg, rgba(10, 32, 61, 0.98), rgba(18, 54, 93, 0.96));
+  color: #fff;
+  transition: width 0.25s ease;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 12px 0 30px rgba(12, 24, 40, 0.16);
+}
+
+.sidebar-overlay {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at top left, rgba(255, 255, 255, 0.08), transparent 24%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 40%);
+  pointer-events: none;
+}
+
+.sidebar-grid {
+  position: absolute;
+  inset: 0;
+  opacity: 0.12;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.2) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.2) 1px, transparent 1px);
+  background-size: 36px 36px;
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.85), rgba(0, 0, 0, 0.15));
+  pointer-events: none;
+}
+
+.sidebar-expanded {
+  width: 280px;
+}
+
+.sidebar-collapsed {
+  width: 88px;
+}
+
+.sidebar-top,
+.sidebar-nav,
+.sidebar-footer-note {
+  position: relative;
+  z-index: 1;
+}
+
+.sidebar-top {
+  padding: 1.25rem 1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.sidebar-brand-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.sidebar-brand-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 56px;
+  height: 40px;
+  padding: 0 0.85rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(8px);
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.sidebar-brand {
+  font-weight: 700;
+  font-size: 1.1rem;
+  line-height: 1.1;
+}
+
+.sidebar-brand-subtitle {
+  margin-top: 0.2rem;
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.sidebar-toggle {
+  min-width: 38px;
+  min-height: 38px;
+  border-radius: 0.8rem;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #fff;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.sidebar-toggle:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.sidebar-nav {
+  padding: 1rem 0.75rem;
+  gap: 0.45rem;
+}
+
+.nav-link-custom {
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.9);
+  text-align: left;
+  padding: 0.95rem 1rem;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  width: 100%;
+  font-size: 0.98rem;
+  font-weight: 500;
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease;
+}
+
+.nav-link-custom:hover {
+  background: rgba(255, 255, 255, 0.1);
+  transform: translateX(2px);
+}
+
+.nav-link-custom.active {
+  background: rgba(255, 255, 255, 0.16);
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.nav-icon {
+  width: 20px;
+  display: inline-flex;
+  justify-content: center;
+  font-size: 1rem;
+}
+
+.sidebar-footer-note {
+  margin: 0.75rem;
+  padding: 1rem;
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.sidebar-footer-kicker {
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(217, 231, 247, 0.76);
+  font-weight: 700;
+  margin-bottom: 0.35rem;
+}
+</style>
