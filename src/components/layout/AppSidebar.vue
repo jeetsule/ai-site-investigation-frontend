@@ -42,6 +42,18 @@
         <span class="nav-icon">📝</span>
         <span v-if="!collapsed">New SIR</span>
       </button>
+
+      <!-- GIS Portals admin -->
+      <button
+        class="nav-link-custom"
+        :class="{ active: activeKey === 'gis-portals' }"
+        type="button"
+        @click="go('/gis-portals')"
+      >
+        <span class="nav-icon">🗺️</span>
+        <span v-if="!collapsed">GIS Portals</span>
+      </button>
+
       <!--
       <button class="nav-link-custom" type="button">
         <span class="nav-icon">📁</span>

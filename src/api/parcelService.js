@@ -1,4 +1,4 @@
-import apiParcelClient from "./parcelclient";
+import apiParcelClient from "./parcelclient"; //Municode API client
 
 export function resolveParcel(parcelquery) {
   return apiParcelClient.get(

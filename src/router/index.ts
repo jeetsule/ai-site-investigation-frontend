@@ -1,10 +1,14 @@
 import { createRouter, createWebHistory } from "vue-router";
 
 // Lazy load pages
-const LoginView = () => import("@/features/auth/views/LoginView.vue");
-const DashboardView = () => import("@/features/dashboard/views/DashboardView.vue");
-const NewSirView = () => import("@/features/sir/views/NewSirView.vue");
-const SirWizardView = () => import("@/features/sir/views/SirWizard.vue");
+const LoginView      = () => import("@/features/auth/views/LoginView.vue");
+const DashboardView  = () => import("@/features/dashboard/views/DashboardView.vue");
+const NewSirView     = () => import("@/features/sir/views/NewSirView.vue");
+const SirWizardView  = () => import("@/features/sir/views/SirWizard.vue");
+
+// GIS Portals admin
+const GisPortalListView = () => import("@/features/gis-portals/views/GisPortalListView.vue");
+const GisPortalFormView = () => import("@/features/gis-portals/views/GisPortalFormView.vue");
 
 const routes = [
   {
@@ -36,6 +40,23 @@ const routes = [
     path: "/sir-wizard",
     name: "new-sir",
     component: SirWizardView,
+  },
+
+  // ── GIS Portals ──────────────────────────────────────────────────────────
+  {
+    path: "/gis-portals",
+    name: "gis-portals",
+    component: GisPortalListView,
+  },
+  {
+    path: "/gis-portals/add",
+    name: "gis-portals-add",
+    component: GisPortalFormView,
+  },
+  {
+    path: "/gis-portals/edit/:id",
+    name: "gis-portals-edit",
+    component: GisPortalFormView,
   },
 ];
 

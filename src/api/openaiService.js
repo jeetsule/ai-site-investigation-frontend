@@ -1,41 +1,66 @@
 import apiClient from "./client";
 
+// ── Report generation ─────────────────────────────────────────────────────────
+
+/**
+ * Generates a SIR report using OpenAI.
+ * GIS portal is resolved internally by the backend from county + state
+ * already stored on the SirReport — no gisPortalId needed from the client.
+ *
+ * @param {Object} payload  - CreateSirRequest body
+ * @param {string} reportId - SirReportId (Guid)
+ * @param {string} mode     - PromptMode: "Strict" | "Demo"
+ */
 export function generateSir(payload, reportId, mode = "Demo") {
   return apiClient.post("/api/openai/generate-sir", payload, {
-    params: {
-      reportId,
-      mode,
-    },
+    params: { reportId, mode },
   });
 }
+
+// ── Report save ───────────────────────────────────────────────────────────────
 
 export function saveGeneratedSir(payload) {
   return apiClient.post("/api/sir/save-generated", payload);
 }
 
-//This function finds the sources
-export function locatorLookup(reportid) {
-  return apiClient.get(`/api/sir/${reportid}/locator/lookup`);
-}
-
-//function to save draft report
 export function saveFindingsDraft(payload) {
   return apiClient.put("/api/sir/save-draft", payload);
 }
 
-export function generatePdf(sirReportId, report) {
-  return apiClient.post(
-    `/api/sirpdf/${sirReportId}/generate-pdf-report?reportId=${sirReportId}`,
-    report,
-  );
+// ── Overrides ─────────────────────────────────────────────────────────────────
+
+/**
+ * PATCH one or more field overrides for a SirReportData record.
+ * @param {string} sirReportDataId - Guid
+ * @param {Object} payload         - { overrides: [{ fieldKey, overrideValue, originalValue }] }
+ */
+export function saveOverrides(sirReportDataId, payload) {
+  return apiClient.patch(`/api/sir/overrides/${sirReportDataId}`, payload);
 }
 
-export function getMetadata(userId) {
-  return apiClient.get(`/api/sir/metadata?userId=${userId}`);
+/**
+ * Reverts a single field override — restores AI original value.
+ * @param {string} sirReportDataId - Guid
+ * @param {string} fieldKey        - e.g. "planningZoning.setbackRequirements"
+ */
+export function revertOverride(sirReportDataId, fieldKey) {
+  return apiClient.delete(`/api/sir/overrides/${sirReportDataId}/${encodeURIComponent(fieldKey)}`);
+}
+
+// ── PDF ───────────────────────────────────────────────────────────────────────
+
+export function generatePdf(sirReportId) {
+  return apiClient.post(`/api/sirpdf/${sirReportId}/generate-pdf-report?reportId=${sirReportId}`);
 }
 
 export function downloadPdf(reportId) {
   return apiClient.get(`/api/sirpdf/${reportId}/download-pdf`, {
     responseType: "blob",
   });
+}
+
+// ── Metadata ──────────────────────────────────────────────────────────────────
+
+export function getMetadata(userId) {
+  return apiClient.get(`/api/sir/metadata?userId=${userId}`);
 }
