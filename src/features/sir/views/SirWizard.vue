@@ -6,11 +6,10 @@
   >
     <div class="sir-page">
       <div class="sir-app">
-
         <!-- Top bar -->
         <div class="topbar">
           <span class="topbar-title">New site investigation report</span>
-          <span class="topbar-badge">{{ isDirty ? 'Draft — unsaved' : 'Draft' }}</span>
+          <span class="topbar-badge">{{ isDirty ? "Draft — unsaved" : "Draft" }}</span>
         </div>
 
         <!-- Stepper -->
@@ -30,17 +29,29 @@
               >
                 <template v-if="index < currentStep">
                   <svg class="tick-svg" viewBox="0 0 10 8" fill="none" aria-hidden="true">
-                    <path d="M1 4l3 3 5-6" stroke="#fff" stroke-width="1.5"
-                      stroke-linecap="round" stroke-linejoin="round" />
+                    <path
+                      d="M1 4l3 3 5-6"
+                      stroke="#fff"
+                      stroke-width="1.5"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
                   </svg>
                 </template>
                 <template v-else>{{ index + 1 }}</template>
               </button>
-              <span class="step-label" :class="{ active: index === currentStep, done: index < currentStep }">
+              <span
+                class="step-label"
+                :class="{ active: index === currentStep, done: index < currentStep }"
+              >
                 {{ step.label }}
               </span>
             </div>
-            <div v-if="index < steps.length - 1" class="step-line" :class="{ done: index < currentStep }" />
+            <div
+              v-if="index < steps.length - 1"
+              class="step-line"
+              :class="{ done: index < currentStep }"
+            />
           </template>
         </div>
 
@@ -48,18 +59,30 @@
         <section v-if="currentStep === 0" class="card">
           <div class="card-title">Parcel information</div>
           <div class="card-sub">
-            Enter the parcel details. The PM is expected to have this information
-            prior to starting the report. Fields marked * are required.
+            Enter the parcel details. The PM is expected to have this information prior to starting
+            the report. Fields marked * are required.
           </div>
 
           <div class="field-row-3">
             <div>
-              <label class="field-label">Parcel ID / APN <span class="required-asterisk">*</span></label>
-              <input v-model="form.parcelId" type="text" class="field-input" placeholder="e.g. R01509-01-05" />
+              <label class="field-label"
+                >Parcel ID / APN <span class="required-asterisk">*</span></label
+              >
+              <input
+                v-model="form.parcelId"
+                type="text"
+                class="field-input"
+                placeholder="e.g. R01509-01-05"
+              />
             </div>
             <div>
               <label class="field-label">Project name</label>
-              <input v-model="form.projectName" type="text" class="field-input" placeholder="Optional" />
+              <input
+                v-model="form.projectName"
+                type="text"
+                class="field-input"
+                placeholder="Optional"
+              />
             </div>
             <div>
               <label class="field-label">Zip code</label>
@@ -73,19 +96,37 @@
               <input v-model="form.city" type="text" class="field-input" />
             </div>
             <div>
-              <label class="field-label">County <span class="required-asterisk">*</span></label>
-              <input v-model="form.county" type="text" class="field-input" />
+              <label class="field-label"
+                >County name only <span class="required-asterisk">*</span></label
+              >
+              <input
+                v-model="form.county"
+                type="text"
+                class="field-input"
+                placeholder="e.g. Richland (no 'County' suffix)"
+              />
             </div>
             <div>
               <label class="field-label">State <span class="required-asterisk">*</span></label>
-              <input v-model="form.state" type="text" class="field-input" placeholder="e.g. SC" maxlength="2" />
+              <input
+                v-model="form.state"
+                type="text"
+                class="field-input"
+                placeholder="e.g. SC"
+                maxlength="2"
+              />
             </div>
           </div>
 
           <div class="field-row-3">
             <div>
               <label class="field-label">Site address</label>
-              <input v-model="form.siteAddress" type="text" class="field-input" placeholder="Optional" />
+              <input
+                v-model="form.siteAddress"
+                type="text"
+                class="field-input"
+                placeholder="Optional"
+              />
             </div>
             <div>
               <label class="field-label">Proposed use</label>
@@ -93,55 +134,123 @@
             </div>
             <div>
               <label class="field-label">Building size</label>
-              <input v-model="form.buildingSize" type="text" class="field-input" placeholder="e.g. 12,000 sq ft" />
+              <input
+                v-model="form.buildingSize"
+                type="text"
+                class="field-input"
+                placeholder="e.g. 12,000 sq ft"
+              />
             </div>
-          </div>
-
-          <!-- GIS portal confirmation -->
-          <div v-if="resolvedPortal" class="portal-confirm">
-            <div class="portal-confirm-label">
-              <span class="badge badge-green">GIS portal resolved</span>
-              {{ resolvedPortal.portalName || resolvedPortal.portalType }}
-            </div>
-            <a :href="resolvedPortal.baseUrl" target="_blank" rel="noopener" class="portal-url">
-              {{ resolvedPortal.baseUrl }}
-            </a>
-          </div>
-
-          <div v-if="portalWarning" class="portal-warning">
-            ⚠ No GIS portal found for {{ form.county }} County, {{ form.state }}.
-            Report will be generated without GIS grounding.
           </div>
         </section>
 
         <!-- ── Step 2: Review & edit ──────────────────────────────────────── -->
         <section v-else-if="currentStep === 1" class="report-step">
-
           <!-- Generating state -->
           <div v-if="isGenerating" class="generating-state card">
-            <div class="card-title">Generating report...</div>
-            <div class="card-sub">
-              Extracting ordinance data from GIS and Municode sources. This may take 30–60 seconds.
+            <div class="card-title">
+              Generating report<span class="loading-dots"><span>.</span><span>.</span><span>.</span></span>
+            </div>
+            <div class="agent-status">
+              <span class="agent-status-icon">✦</span>
+              <Transition name="fade" mode="out-in">
+                <span :key="generatingStatus">{{ generatingStatus }}</span>
+              </Transition>
             </div>
             <div class="progress-bar-shell">
               <div class="progress-bar-fill" :style="{ width: `${reportProgress}%` }" />
             </div>
           </div>
 
+          <!-- Error state -->
+          <div v-else-if="generationError" class="error-state card">
+            <div class="error-icon">⚠</div>
+            <div class="card-title">Report generation failed</div>
+            <div class="card-sub">{{ generationError }}</div>
+            <div v-if="generationErrorDetail" class="error-detail">{{ generationErrorDetail }}</div>
+            <div class="error-actions">
+              <button type="button" class="primary-btn" @click="retryGeneration">
+                Retry generation
+              </button>
+              <button type="button" class="secondary-btn" @click="goToStep(0)">
+                ← Back to parcel info
+              </button>
+            </div>
+          </div>
+
           <!-- Report cards -->
           <template v-else-if="reportGenerated">
+            <!-- GIS portal confirmation -->
+            <div v-if="resolvedPortal" class="portal-confirm">
+              <div class="portal-confirm-label">
+                <span class="badge badge-green">GIS portal resolved</span>
+                {{ resolvedPortal.portalName || resolvedPortal.portalType }}
+              </div>
+              <a :href="resolvedPortal.baseUrl" target="_blank" rel="noopener" class="portal-url">
+                {{ resolvedPortal.baseUrl }}
+              </a>
+            </div>
+
+            <div v-if="portalWarning" class="portal-warning">
+              ⚠ No GIS portal found for {{ form.county }} County, {{ form.state }}. Report generated
+              without GIS grounding.
+            </div>
 
             <!-- Parcel summary bar -->
             <div class="parcel-bar">
-              <div class="pi"><div class="pi-label">Parcel ID</div><div class="pi-value">{{ form.parcelId }}</div></div>
-              <div class="pi"><div class="pi-label">City</div><div class="pi-value">{{ form.city || '—' }}</div></div>
-              <div class="pi"><div class="pi-label">County</div><div class="pi-value">{{ form.county }}</div></div>
-              <div class="pi"><div class="pi-label">State</div><div class="pi-value">{{ form.state }}</div></div>
-              <div class="pi"><div class="pi-label">Report date</div><div class="pi-value">{{ reportDate }}</div></div>
+              <div class="pi">
+                <div class="pi-label">Parcel ID</div>
+                <div class="pi-value">{{ form.parcelId }}</div>
+              </div>
+              <div class="pi">
+                <div class="pi-label">City</div>
+                <div class="pi-value">{{ form.city || "—" }}</div>
+              </div>
+              <div class="pi">
+                <div class="pi-label">County</div>
+                <div class="pi-value">{{ form.county }}</div>
+              </div>
+              <div class="pi">
+                <div class="pi-label">State</div>
+                <div class="pi-value">{{ form.state }}</div>
+              </div>
+              <div class="pi">
+                <div class="pi-label">Report date</div>
+                <div class="pi-value">{{ reportDate }}</div>
+              </div>
             </div>
 
             <div class="info-bar">
-              ℹ Source citations are displayed for PM reference only — they will not appear in the generated PDF.
+              ℹ Source citations are displayed for PM reference only — they will not appear in the
+              generated PDF.
+            </div>
+
+            <!-- Source documents bar -->
+            <div v-if="sourceDocuments.length > 0" class="source-docs-bar">
+              <div class="source-docs-label">
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                  <path
+                    d="M8 1H3a1 1 0 00-1 1v10a1 1 0 001 1h8a1 1 0 001-1V6M8 1l4 4M8 1v4h4"
+                    stroke="#185fa5"
+                    stroke-width="1.2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+                Source documents
+              </div>
+              <div class="source-docs-links">
+                <a
+                  v-for="doc in sourceDocuments"
+                  :key="doc.id"
+                  :href="doc.storagePath"
+                  target="_blank"
+                  rel="noopener"
+                  class="source-doc-link"
+                >
+                  {{ doc.fileName }}
+                </a>
+              </div>
             </div>
 
             <!-- Section cards -->
@@ -152,7 +261,6 @@
               :fields="sections.planningZoning"
               :report-data-id="reportDataId"
             />
-
             <SirSectionCard
               v-if="sections.parking?.length"
               section-title="Parking"
@@ -160,7 +268,6 @@
               :fields="sections.parking"
               :report-data-id="reportDataId"
             />
-
             <SirSectionCard
               v-if="sections.landscaping?.length"
               section-title="Landscaping"
@@ -168,13 +275,11 @@
               :fields="sections.landscaping"
               :report-data-id="reportDataId"
             />
-
             <SirUtilitiesSectionCard
               v-if="sections.utilities"
               :utilities-data="sections.utilities"
               :report-data-id="reportDataId"
             />
-
             <SirSectionCard
               v-if="sections.fireDepartment?.length"
               section-title="Fire Department"
@@ -182,7 +287,6 @@
               :fields="sections.fireDepartment"
               :report-data-id="reportDataId"
             />
-
             <SirSectionCard
               v-if="sections.publicWorksDot?.length"
               section-title="Public Works / DOT"
@@ -190,7 +294,6 @@
               :fields="sections.publicWorksDot"
               :report-data-id="reportDataId"
             />
-
             <SirSectionCard
               v-if="sections.stormwater?.length"
               section-title="Stormwater"
@@ -198,7 +301,6 @@
               :fields="sections.stormwater"
               :report-data-id="reportDataId"
             />
-
             <SirSectionCard
               v-if="sections.erosionControl?.length"
               section-title="Erosion Control"
@@ -206,7 +308,6 @@
               :fields="sections.erosionControl"
               :report-data-id="reportDataId"
             />
-
             <SirSectionCard
               v-if="sections.buildingRequirements?.length"
               section-title="Building Requirements"
@@ -214,7 +315,6 @@
               :fields="sections.buildingRequirements"
               :report-data-id="reportDataId"
             />
-
             <SirSectionCard
               v-if="sections.permitSummary?.length"
               section-title="Permit Summary"
@@ -222,7 +322,6 @@
               :fields="sections.permitSummary"
               :report-data-id="reportDataId"
             />
-
           </template>
 
           <div v-else class="card">
@@ -231,19 +330,14 @@
               Click "Generate report" to extract ordinance data and build your SIR.
             </div>
           </div>
-
         </section>
 
         <!-- ── Step 3: PDF ────────────────────────────────────────────────── -->
         <section v-else-if="currentStep === 2" class="card">
           <div class="card-title">Download report</div>
-          <div class="card-sub">
-            Your report has been finalised. Download the PDF below.
-          </div>
+          <div class="card-sub">Your report has been finalised. Download the PDF below.</div>
           <div v-if="pdfUrl" class="pdf-download-row">
-            <a :href="pdfUrl" target="_blank" rel="noopener" class="primary-btn">
-              Download PDF
-            </a>
+            <a :href="pdfUrl" target="_blank" rel="noopener" class="primary-btn">Download PDF</a>
           </div>
           <div v-else class="card-sub">Generating PDF...</div>
         </section>
@@ -254,10 +348,7 @@
             ← Back
           </button>
           <span v-else />
-
           <div class="nav-actions">
-
-            <!-- Step 0 → generate report -->
             <button
               v-if="currentStep === 0"
               type="button"
@@ -265,10 +356,8 @@
               :disabled="isSaving"
               @click="handleNext"
             >
-              {{ isSaving ? 'Saving...' : 'Generate report →' }}
+              {{ isSaving ? "Saving..." : "Generate report →" }}
             </button>
-
-            <!-- Step 1 → finalize PDF -->
             <button
               v-if="currentStep === 1 && reportGenerated"
               type="button"
@@ -276,9 +365,8 @@
               :disabled="isDraftSaved"
               @click="saveDraft"
             >
-              {{ isDraftSaved ? 'Saved' : 'Save draft' }}
+              {{ isDraftSaved ? "Saved" : "Save draft" }}
             </button>
-
             <button
               v-if="currentStep === 1 && reportGenerated"
               type="button"
@@ -286,347 +374,531 @@
               :disabled="isGeneratingPdf"
               @click="handleFinalize"
             >
-              {{ isGeneratingPdf ? 'Generating PDF...' : 'Finalize & generate PDF' }}
+              {{ isGeneratingPdf ? "Generating PDF..." : "Finalize & generate PDF" }}
             </button>
-
           </div>
         </div>
-
       </div>
     </div>
   </AppShell>
 </template>
 
 <script setup lang="ts">
-import { reactive, ref, computed } from 'vue'
-import AppShell from '@/components/layout/AppShell.vue'
-import SirSectionCard from '@/components/sir/SirSectionCard.vue'
-import SirUtilitiesSectionCard from '@/components/sir/SirUtilitiesSectionCard.vue'
+import { computed, reactive, ref } from "vue";
+import AppShell from "@/components/layout/AppShell.vue";
+import SirSectionCard from "@/components/sir/SirSectionCard.vue";
+import SirUtilitiesSectionCard from "@/components/sir/SirUtilitiesSectionCard.vue";
 import {
   saveGeneratedSir,
   generateSir,
   saveFindingsDraft,
   generatePdf,
-  downloadPdf,
-} from '@/api/openaiService'
+  getSirById,
+} from "@/api/openaiService";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
-
-interface SirFieldSource { label: string; url: string }
-interface SirReportField { fieldKey: string; value: string | null; source?: SirFieldSource }
-
+interface SirFieldSource {
+  label: string;
+  url: string;
+}
+interface SirReportField {
+  fieldKey: string;
+  value: string | null;
+  source?: SirFieldSource;
+}
 interface SirUtilitiesData {
-  water?:      SirReportField[]
-  sewer?:      SirReportField[]
-  electrical?: SirReportField[]
-  gas?:        SirReportField[]
-  telecom?:    SirReportField[]
+  water?: SirReportField[];
+  sewer?: SirReportField[];
+  electrical?: SirReportField[];
+  gas?: SirReportField[];
+  telecom?: SirReportField[];
 }
-
 interface SirSections {
-  planningZoning?:       SirReportField[]
-  parking?:              SirReportField[]
-  landscaping?:          SirReportField[]
-  utilities?:            SirUtilitiesData
-  fireDepartment?:       SirReportField[]
-  publicWorksDot?:       SirReportField[]
-  stormwater?:           SirReportField[]
-  erosionControl?:       SirReportField[]
-  buildingRequirements?: SirReportField[]
-  permitSummary?:        SirReportField[]
+  planningZoning?: SirReportField[];
+  parking?: SirReportField[];
+  landscaping?: SirReportField[];
+  utilities?: SirUtilitiesData;
+  fireDepartment?: SirReportField[];
+  publicWorksDot?: SirReportField[];
+  stormwater?: SirReportField[];
+  erosionControl?: SirReportField[];
+  buildingRequirements?: SirReportField[];
+  permitSummary?: SirReportField[];
 }
-
 interface GisPortal {
-  gisPortalId: number
-  portalName?: string
-  portalType?: string
-  baseUrl?: string
+  gisPortalId: number;
+  portalName?: string;
+  portalType?: string;
+  baseUrl?: string;
+}
+interface SourceDocument {
+  id: string;
+  fileName: string;
+  storagePath: string;
 }
 
 // ── Steps ─────────────────────────────────────────────────────────────────────
-
 const steps = [
-  { key: 'parcel',  label: 'Parcel info' },
-  { key: 'review',  label: 'Review & edit' },
-  { key: 'pdf',     label: 'Finalize PDF' },
-]
+  { key: "parcel", label: "Parcel info" },
+  { key: "review", label: "Review & edit" },
+  { key: "pdf", label: "Finalize PDF" },
+];
 
 // ── State ─────────────────────────────────────────────────────────────────────
+const currentStep = ref(0);
+const isDirty = ref(true);
+const isDraftSaved = ref(false);
+const isSaving = ref(false);
+const isGenerating = ref(false);
+const isGeneratingPdf = ref(false);
+const reportGenerated = ref(false);
+const reportProgress = ref(0);
 
-const currentStep    = ref(0)
-const isDirty        = ref(true)
-const isDraftSaved   = ref(false)
-const isSaving       = ref(false)
-const isGenerating   = ref(false)
-const isGeneratingPdf = ref(false)
-const reportGenerated = ref(false)
-const reportProgress  = ref(0)
-const reportDataId    = ref('')
-const sirReportId     = ref('')
-const pdfUrl          = ref('')
-const resolvedPortal  = ref<GisPortal | null>(null)
-const portalWarning   = ref(false)
-const sections        = reactive<SirSections>({})
+// Status line shown while a report is generating, phrased as the agent narrating
+// its own steps. Keyed to reportProgress, which the ticker below advances in
+// fixed increments — there's no real step feed from the backend for one call.
+const generatingSteps = [
+  { at: 0, text: "Locating the parcel and confirming jurisdiction..." },
+  { at: 15, text: "Pulling zoning district data from the county GIS portal..." },
+  { at: 30, text: "Searching Municode for the applicable zoning ordinance..." },
+  { at: 45, text: "Reading setback, height, and parking requirements..." },
+  { at: 60, text: "Checking your proposed use against permitted uses..." },
+  { at: 75, text: "Pulling utilities and fire department requirements..." },
+  {
+    at: 85,
+    text: "Almost there — structuring your full SIR report with all findings and putting the finishing touches on your report — just a moment...",
+  },
+];
+const generatingStatus = computed(() =>
+  generatingSteps.reduce(
+    (status, step) => (reportProgress.value >= step.at ? step.text : status),
+    generatingSteps[0]!.text,
+  ),
+);
+const reportDataId = ref("");
+const sirReportId = ref("");
+const pdfUrl = ref("");
+const resolvedPortal = ref<GisPortal | null>(null);
+const portalWarning = ref(false);
+const sections = reactive<SirSections>({});
+const sourceDocuments = ref<SourceDocument[]>([]);
+const generationError = ref<string | null>(null);
+const generationErrorDetail = ref<string | null>(null);
 
-const reportDate = new Date().toLocaleDateString('en-US', {
-  year: 'numeric', month: 'long', day: 'numeric'
-})
+const reportDate = new Date().toLocaleDateString("en-US", {
+  year: "numeric",
+  month: "long",
+  day: "numeric",
+});
 
 // ── Form ──────────────────────────────────────────────────────────────────────
-
 const form = reactive({
-  parcelId:    '',
-  projectName: '',
-  zipCode:     '',
-  city:        '',
-  county:      '',
-  state:       '',
-  siteAddress: '',
-  proposedUse: '',
-  buildingSize: '',
-})
+  parcelId: "",
+  projectName: "",
+  zipCode: "",
+  city: "",
+  county: "",
+  state: "",
+  siteAddress: "",
+  proposedUse: "",
+  buildingSize: "",
+});
 
 // ── Validation ────────────────────────────────────────────────────────────────
-
 function validateStep0(): boolean {
   if (!form.parcelId.trim()) {
-    alert('Parcel ID is required.')
-    return false
+    alert("Parcel ID is required.");
+    return false;
   }
   if (!form.county.trim() || !form.state.trim()) {
-    alert('County and State are required.')
-    return false
+    alert("County and State are required.");
+    return false;
   }
-  return true
+  return true;
 }
 
 // ── Navigation ────────────────────────────────────────────────────────────────
-
 function goToStep(index: number): void {
-  if (index <= currentStep.value) currentStep.value = index
+  if (index <= currentStep.value) currentStep.value = index;
 }
-
 function backStep(): void {
-  if (currentStep.value > 0) currentStep.value -= 1
+  if (currentStep.value > 0) currentStep.value -= 1;
 }
-
 async function handleNext(): Promise<void> {
   if (currentStep.value === 0) {
-    if (!validateStep0()) return
-    await saveAndGenerate()
-    return
+    if (!validateStep0()) return;
+    await saveAndGenerate();
   }
 }
 
 // ── Save & generate ───────────────────────────────────────────────────────────
-
 async function saveAndGenerate(): Promise<void> {
-  isSaving.value = true
+  isSaving.value = true;
+  generationError.value = null;
+  generationErrorDetail.value = null;
 
   try {
-    // Step 1 — save report header, resolve GIS portal
     const savePayload = {
-      userId:      localStorage.getItem('userId') || '',
-      parcelId:    form.parcelId,
+      userId: localStorage.getItem("userId") || "",
+      parcelId: form.parcelId,
       projectName: form.projectName,
       siteAddress: form.siteAddress,
-      city:        form.city,
-      county:      form.county,
-      stateCode:   form.state,
-      zipCode:     form.zipCode,
+      city: form.city,
+      county: form.county,
+      stateCode: form.state,
+      zipCode: form.zipCode,
       proposedUse: form.proposedUse,
       buildingSize: form.buildingSize,
-    }
+    };
 
-    const saveResponse = await saveGeneratedSir(savePayload)
-    const saved = saveResponse?.data
+    const saveResponse = await saveGeneratedSir(savePayload);
+    const saved = saveResponse?.data;
 
-    if (!saved?.sirReportId) {
-      throw new Error('Report saved but sirReportId was not returned.')
-    }
+    if (!saved?.sirReportId) throw new Error("Report saved but sirReportId was not returned.");
 
-    sirReportId.value  = saved.sirReportId
-    reportDataId.value = saved.sirReportDataId
+    sirReportId.value = saved.sirReportId;
+    reportDataId.value = saved.sirReportDataId;
 
-    // Show resolved GIS portal if returned
     if (saved.gisPortal) {
-      resolvedPortal.value = saved.gisPortal
+      resolvedPortal.value = saved.gisPortal;
     } else {
-      portalWarning.value = true
+      portalWarning.value = true;
     }
 
-    localStorage.setItem('currentReportId', saved.sirReportId)
+    localStorage.setItem("currentReportId", saved.sirReportId);
+    currentStep.value = 1;
+    isGenerating.value = true;
+    reportProgress.value = 10;
 
-    // Step 2 — advance to review step and start generation
-    currentStep.value = 1
-    isGenerating.value = true
-    reportProgress.value = 10
-
-    // Simulate progress while generation runs
     const ticker = setInterval(() => {
-      if (reportProgress.value < 85) reportProgress.value += 5
-    }, 1500)
+      if (reportProgress.value < 85) reportProgress.value += 5;
+    }, 1500);
 
     try {
       const genPayload = {
-        sirReportId:  saved.sirReportId,
-        userId:       localStorage.getItem('userId') || '',
-        parcelId:     form.parcelId,
-        siteAddress:  form.siteAddress,
-        city:         form.city,
-        county:       form.county,
-        stateCode:    form.state,
-        zipCode:      form.zipCode,
-        projectName:  form.projectName,
-        proposedUse:  form.proposedUse,
+        sirReportId: saved.sirReportId,
+        userId: localStorage.getItem("userId") || "",
+        parcelId: form.parcelId,
+        siteAddress: form.siteAddress,
+        city: form.city,
+        county: form.county,
+        stateCode: form.state,
+        zipCode: form.zipCode,
+        projectName: form.projectName,
+        proposedUse: form.proposedUse,
         buildingSize: form.buildingSize,
+      };
+
+      const genResponse = await generateSir(genPayload, saved.sirReportId, "Strict");
+      reportProgress.value = 100;
+      clearInterval(ticker);
+
+      const data = genResponse?.data;
+      if (!data?.success) throw new Error(data?.errorMessage || "Report generation failed.");
+
+      mapSectionsFromResponse(data);
+
+      try {
+        const sirResponse = await getSirById(saved.sirReportId);
+        if (sirResponse?.data?.sourceDocuments?.length)
+          sourceDocuments.value = sirResponse.data.sourceDocuments;
+      } catch {
+        /* non-blocking */
       }
 
-      const genResponse = await generateSir(
-        genPayload,
-        saved.sirReportId,
-        saved.gisPortal?.gisPortalId ?? null,
-        'Strict'
-      )
-
-      reportProgress.value = 100
-      clearInterval(ticker)
-
-      const data = genResponse?.data
-      if (!data?.success) {
-        throw new Error(data?.errorMessage || 'Report generation failed.')
+      reportGenerated.value = true;
+      isDirty.value = true;
+    } catch (genErr: any) {
+      clearInterval(ticker);
+      const message = genErr?.message || "";
+      if (message.toLowerCase().includes("timeout") || message.toLowerCase().includes("canceled")) {
+        generationError.value = "The report took too long to generate.";
+        generationErrorDetail.value =
+          "This can happen with complex counties. Please try again — subsequent attempts are usually faster.";
+      } else if (
+        message.toLowerCase().includes("credit") ||
+        message.toLowerCase().includes("billing")
+      ) {
+        generationError.value = "AI service credits have been exhausted.";
+        generationErrorDetail.value =
+          "Please contact your administrator to add Anthropic API credits before generating another report.";
+      } else if (
+        message.toLowerCase().includes("network") ||
+        message.toLowerCase().includes("fetch")
+      ) {
+        generationError.value = "Could not reach the report generation service.";
+        generationErrorDetail.value = "Check your network connection and try again.";
+      } else {
+        generationError.value = "Report generation failed.";
+        generationErrorDetail.value = message || "An unexpected error occurred. Please try again.";
       }
-
-      // Map per-section JSON strings into typed arrays
-      mapSectionsFromResponse(data)
-      reportGenerated.value = true
-      isDirty.value = true
-
     } finally {
-      clearInterval(ticker)
-      isGenerating.value = false
+      clearInterval(ticker);
+      isGenerating.value = false;
     }
-
   } catch (err: any) {
-    alert('Error: ' + (err?.message || 'Unknown error'))
-    console.error('saveAndGenerate error:', err)
-    isSaving.value = false
-    isGenerating.value = false
+    generationError.value = "Failed to save the report.";
+    generationErrorDetail.value = err?.message || "Please check your input and try again.";
+    currentStep.value = 1;
+    isGenerating.value = false;
+    console.error("saveAndGenerate error:", err);
   } finally {
-    isSaving.value = false
+    isSaving.value = false;
   }
 }
 
-// ── Map response sections ─────────────────────────────────────────────────────
+// ── Retry ─────────────────────────────────────────────────────────────────────
+async function retryGeneration(): Promise<void> {
+  if (!sirReportId.value) {
+    goToStep(0);
+    return;
+  }
 
+  generationError.value = null;
+  generationErrorDetail.value = null;
+  isGenerating.value = true;
+  reportProgress.value = 10;
+
+  const ticker = setInterval(() => {
+    if (reportProgress.value < 85) reportProgress.value += 5;
+  }, 1500);
+
+  try {
+    const genPayload = {
+      sirReportId: sirReportId.value,
+      userId: localStorage.getItem("userId") || "",
+      parcelId: form.parcelId,
+      siteAddress: form.siteAddress,
+      city: form.city,
+      county: form.county,
+      stateCode: form.state,
+      zipCode: form.zipCode,
+      projectName: form.projectName,
+      proposedUse: form.proposedUse,
+      buildingSize: form.buildingSize,
+    };
+
+    const genResponse = await generateSir(genPayload, sirReportId.value, "Strict");
+    reportProgress.value = 100;
+    clearInterval(ticker);
+
+    const data = genResponse?.data;
+    if (!data?.success) throw new Error(data?.errorMessage || "Report generation failed.");
+
+    mapSectionsFromResponse(data);
+    reportGenerated.value = true;
+    isDirty.value = true;
+  } catch (retryErr: any) {
+    clearInterval(ticker);
+    generationError.value = "Retry failed.";
+    generationErrorDetail.value = retryErr?.message || "Please go back and try again.";
+  } finally {
+    clearInterval(ticker);
+    isGenerating.value = false;
+  }
+}
+
+// ── Map sections ──────────────────────────────────────────────────────────────
 function mapSectionsFromResponse(data: any): void {
   const parse = (json: string | null): SirReportField[] => {
-    if (!json) return []
-    try { return JSON.parse(json) } catch { return [] }
-  }
-
+    if (!json) return [];
+    try {
+      return JSON.parse(json);
+    } catch {
+      return [];
+    }
+  };
   const parseUtilities = (json: string | null): SirUtilitiesData | undefined => {
-    if (!json) return undefined
-    try { return JSON.parse(json) } catch { return undefined }
-  }
-
-  sections.planningZoning       = parse(data.planningZoningJson)
-  sections.parking               = parse(data.parkingJson)
-  sections.landscaping           = parse(data.landscapingJson)
-  sections.utilities             = parseUtilities(data.utilitiesJson)
-  sections.fireDepartment        = parse(data.fireDepartmentJson)
-  sections.publicWorksDot        = parse(data.publicWorksDotJson)
-  sections.stormwater            = parse(data.stormwaterJson)
-  sections.erosionControl        = parse(data.erosionControlJson)
-  sections.buildingRequirements  = parse(data.buildingRequirementsJson)
-  sections.permitSummary         = parse(data.permitSummaryJson)
+    if (!json) return undefined;
+    try {
+      return JSON.parse(json);
+    } catch {
+      return undefined;
+    }
+  };
+  sections.planningZoning = parse(data.planningZoningJson);
+  sections.parking = parse(data.parkingJson);
+  sections.landscaping = parse(data.landscapingJson);
+  sections.utilities = parseUtilities(data.utilitiesJson);
+  sections.fireDepartment = parse(data.fireDepartmentJson);
+  sections.publicWorksDot = parse(data.publicWorksDotJson);
+  sections.stormwater = parse(data.stormwaterJson);
+  sections.erosionControl = parse(data.erosionControlJson);
+  sections.buildingRequirements = parse(data.buildingRequirementsJson);
+  sections.permitSummary = parse(data.permitSummaryJson);
 }
 
 // ── Save draft ────────────────────────────────────────────────────────────────
-
 async function saveDraft(): Promise<void> {
   try {
     await saveFindingsDraft({
       sirReportId: sirReportId.value,
-      userId:      localStorage.getItem('userId') || '',
-      jsonData:    '{}',   // legacy — sections already persisted by generate-sir
-    })
-    isDraftSaved.value = true
-    isDirty.value = false
+      userId: localStorage.getItem("userId") || "",
+      jsonData: "{}",
+    });
+    isDraftSaved.value = true;
+    isDirty.value = false;
   } catch (err: any) {
-    alert('Error saving draft: ' + err.message)
+    alert("Error saving draft: " + err.message);
   }
 }
 
-// ── Finalize & generate PDF ───────────────────────────────────────────────────
-
+// ── Finalize PDF ──────────────────────────────────────────────────────────────
 async function handleFinalize(): Promise<void> {
-  isGeneratingPdf.value = true
+  isGeneratingPdf.value = true;
   try {
-    const pdfResponse = await generatePdf(sirReportId.value)
-    pdfUrl.value = pdfResponse?.data?.blobUrl || ''
-    currentStep.value = 2
+    const pdfResponse = await generatePdf(sirReportId.value);
+    pdfUrl.value = pdfResponse?.data?.blobUrl || "";
+    currentStep.value = 2;
   } catch (err: any) {
-    alert('Error generating PDF: ' + err.message)
+    alert("Error generating PDF: " + err.message);
   } finally {
-    isGeneratingPdf.value = false
+    isGeneratingPdf.value = false;
   }
 }
 </script>
 
 <style scoped>
-.sir-page { padding: 16px; max-width: 900px; margin: 0 auto; }
-.sir-app  { display: flex; flex-direction: column; gap: 12px; }
-
-/* Topbar */
-.topbar { display: flex; align-items: center; justify-content: space-between; }
-.topbar-title { font-size: 15px; font-weight: 600; color: #1d2733; }
-.topbar-badge { font-size: 12px; color: #798491; background: #eef2f6; padding: 3px 10px; border-radius: 20px; }
-
-/* Stepper */
-.stepper { display: flex; align-items: center; gap: 0; padding: 4px 0; }
-.step-item { display: flex; align-items: center; gap: 6px; }
+.sir-page {
+  padding: 16px;
+  max-width: 900px;
+  margin: 0 auto;
+}
+.sir-app {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.topbar-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #1d2733;
+}
+.topbar-badge {
+  font-size: 12px;
+  color: #798491;
+  background: #eef2f6;
+  padding: 3px 10px;
+  border-radius: 20px;
+}
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 4px 0;
+}
+.step-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
 .step-circle {
-  width: 28px; height: 28px; border-radius: 50%;
-  border: 2px solid #d7dee8; background: #fff;
-  font-size: 12px; font-weight: 600; color: #798491;
-  display: flex; align-items: center; justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid #d7dee8;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  color: #798491;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   cursor: default;
 }
-.step-circle.active  { border-color: #185fa5; background: #185fa5; color: #fff; }
-.step-circle.done    { border-color: #1d9e75; background: #1d9e75; color: #fff; }
-.step-circle.clickable { cursor: pointer; }
-.step-label { font-size: 12px; color: #798491; }
-.step-label.active { color: #185fa5; font-weight: 600; }
-.step-label.done   { color: #1d9e75; }
-.step-line { flex: 1; height: 1px; background: #d7dee8; min-width: 24px; margin: 0 6px; }
-.step-line.done { background: #1d9e75; }
-.tick-svg { width: 10px; height: 10px; }
-
-/* Card */
-.card { background: #fff; border: 1px solid #d7dee8; border-radius: 12px; padding: 20px; }
-.card-title { font-size: 15px; font-weight: 600; color: #1d2733; margin-bottom: 4px; }
-.card-sub { font-size: 13px; color: #798491; margin-bottom: 16px; }
-
-/* Form fields */
+.step-circle.active {
+  border-color: #185fa5;
+  background: #185fa5;
+  color: #fff;
+}
+.step-circle.done {
+  border-color: #1d9e75;
+  background: #1d9e75;
+  color: #fff;
+}
+.step-circle.clickable {
+  cursor: pointer;
+}
+.step-label {
+  font-size: 12px;
+  color: #798491;
+}
+.step-label.active {
+  color: #185fa5;
+  font-weight: 600;
+}
+.step-label.done {
+  color: #1d9e75;
+}
+.step-line {
+  flex: 1;
+  height: 1px;
+  background: #d7dee8;
+  min-width: 24px;
+  margin: 0 6px;
+}
+.step-line.done {
+  background: #1d9e75;
+}
+.tick-svg {
+  width: 10px;
+  height: 10px;
+}
+.card {
+  background: #fff;
+  border: 1px solid #d7dee8;
+  border-radius: 12px;
+  padding: 20px;
+}
+.card-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #1d2733;
+  margin-bottom: 4px;
+}
+.card-sub {
+  font-size: 13px;
+  color: #798491;
+  margin-bottom: 16px;
+}
 .field-row-3 {
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
   gap: 12px;
   margin-bottom: 12px;
 }
-.field-label { font-size: 12px; font-weight: 500; color: #425466; display: block; margin-bottom: 4px; }
+.field-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: #425466;
+  display: block;
+  margin-bottom: 4px;
+}
 .field-input {
-  width: 100%; padding: 8px 10px; border: 1px solid #d7dee8;
-  border-radius: 8px; font-size: 13px; color: #1d2733;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #d7dee8;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #1d2733;
   background: #fff;
 }
-.field-input:focus { outline: none; border-color: #185fa5; box-shadow: 0 0 0 3px #185fa522; }
-.required-asterisk { color: #d93025; margin-left: 3px; font-weight: 700; }
-
-/* GIS portal confirmation */
+.field-input:focus {
+  outline: none;
+  border-color: #185fa5;
+  box-shadow: 0 0 0 3px #185fa522;
+}
+.required-asterisk {
+  color: #d93025;
+  margin-left: 3px;
+  font-weight: 700;
+}
 .portal-confirm {
-  margin-top: 14px;
   padding: 10px 14px;
   background: #e1f5ee;
   border: 1px solid #a8dfc9;
@@ -635,10 +907,20 @@ async function handleFinalize(): Promise<void> {
   flex-direction: column;
   gap: 4px;
 }
-.portal-confirm-label { font-size: 12px; font-weight: 500; color: #085041; display: flex; align-items: center; gap: 8px; }
-.portal-url { font-size: 11px; color: #185fa5; word-break: break-all; }
+.portal-confirm-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: #085041;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.portal-url {
+  font-size: 11px;
+  color: #185fa5;
+  word-break: break-all;
+}
 .portal-warning {
-  margin-top: 14px;
   padding: 10px 14px;
   background: #fef9ec;
   border: 1px solid #fac775;
@@ -646,8 +928,6 @@ async function handleFinalize(): Promise<void> {
   font-size: 12px;
   color: #854f0b;
 }
-
-/* Parcel bar */
 .parcel-bar {
   background: #fff;
   border: 0.5px solid #d7dee8;
@@ -657,11 +937,22 @@ async function handleFinalize(): Promise<void> {
   gap: 24px;
   flex-wrap: wrap;
 }
-.pi { display: flex; flex-direction: column; gap: 2px; }
-.pi-label { font-size: 10px; color: #798491; text-transform: uppercase; letter-spacing: 0.05em; }
-.pi-value { font-size: 13px; font-weight: 500; color: #1d2733; }
-
-/* Info bar */
+.pi {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pi-label {
+  font-size: 10px;
+  color: #798491;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.pi-value {
+  font-size: 13px;
+  font-weight: 500;
+  color: #1d2733;
+}
 .info-bar {
   background: #e6f1fb;
   border: 0.5px solid #85b7eb;
@@ -670,45 +961,219 @@ async function handleFinalize(): Promise<void> {
   font-size: 12px;
   color: #0c447c;
 }
-
-/* Generating state */
-.generating-state { text-align: center; }
-.progress-bar-shell { height: 4px; background: #eef2f6; border-radius: 999px; overflow: hidden; margin-top: 16px; }
-.progress-bar-fill  { height: 100%; background: #1d9e75; border-radius: 999px; transition: width 0.4s ease; }
-
-/* Report step */
-.report-step { display: flex; flex-direction: column; gap: 10px; }
-
-/* PDF download */
-.pdf-download-row { margin-top: 16px; display: flex; gap: 12px; }
-
-/* Badges */
-.badge { font-size: 11px; padding: 2px 8px; border-radius: 20px; font-weight: 500; }
-.badge-green { background: #e1f5ee; color: #085041; }
-
-/* Nav */
-.nav-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; }
-.nav-back { font-size: 13px; color: #5f6b7a; background: transparent; border: 0; cursor: pointer; padding: 7px 0; }
-.nav-actions { display: flex; align-items: center; gap: 12px; }
-
+.source-docs-bar {
+  background: #eef7ff;
+  border: 0.5px solid #85b7eb;
+  border-radius: 8px;
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.source-docs-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: #185fa5;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.source-docs-links {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.source-doc-link {
+  font-size: 11px;
+  color: #185fa5;
+  text-decoration: none;
+  padding: 2px 8px;
+  border: 0.5px solid #85b7eb;
+  border-radius: 4px;
+  background: #fff;
+}
+.source-doc-link:hover {
+  background: #e6f1fb;
+  text-decoration: underline;
+}
+.generating-state {
+  text-align: center;
+}
+.loading-dots span {
+  animation: loading-dots-blink 1.4s infinite;
+  opacity: 0.2;
+}
+.loading-dots span:nth-child(1) {
+  animation-delay: 0s;
+}
+.loading-dots span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.loading-dots span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+@keyframes loading-dots-blink {
+  0%,
+  80%,
+  100% {
+    opacity: 0.2;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+.agent-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 13px;
+  color: #4a5a6a;
+  min-height: 20px;
+}
+.agent-status-icon {
+  color: #1d9e75;
+  animation: agent-status-pulse 1.4s ease-in-out infinite;
+}
+@keyframes agent-status-pulse {
+  0%,
+  100% {
+    opacity: 0.4;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.3s ease;
+}
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+.progress-bar-shell {
+  height: 4px;
+  background: #eef2f6;
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 16px;
+}
+.progress-bar-fill {
+  height: 100%;
+  background: #1d9e75;
+  border-radius: 999px;
+  transition: width 0.4s ease;
+}
+.error-state {
+  text-align: center;
+  border-color: #f09595 !important;
+  background: #fff8f8;
+}
+.error-icon {
+  font-size: 28px;
+  margin-bottom: 8px;
+}
+.error-detail {
+  font-size: 12px;
+  color: #798491;
+  margin-top: 6px;
+  margin-bottom: 16px;
+  max-width: 480px;
+  margin-left: auto;
+  margin-right: auto;
+  line-height: 1.5;
+}
+.error-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 16px;
+}
+.report-step {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pdf-download-row {
+  margin-top: 16px;
+  display: flex;
+  gap: 12px;
+}
+.badge {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-weight: 500;
+}
+.badge-green {
+  background: #e1f5ee;
+  color: #085041;
+}
+.nav-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+}
+.nav-back {
+  font-size: 13px;
+  color: #5f6b7a;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  padding: 7px 0;
+}
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
 .primary-btn {
-  background: #185fa5; color: #fff; border: 0;
-  border-radius: 10px; padding: 10px 18px;
-  font-size: 13px; font-weight: 600; cursor: pointer;
-  text-decoration: none; display: inline-block;
+  background: #185fa5;
+  color: #fff;
+  border: 0;
+  border-radius: 10px;
+  padding: 10px 18px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-block;
 }
-.primary-btn:disabled { opacity: 0.6; cursor: not-allowed; }
-
+.primary-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
 .secondary-btn {
-  height: 40px; padding: 0 18px; border-radius: 10px;
-  border: 1px solid #d7dee8; background: #fff;
-  color: #425466; font-weight: 600; cursor: pointer; font-size: 13px;
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 10px;
+  border: 1px solid #d7dee8;
+  background: #fff;
+  color: #425466;
+  font-weight: 600;
+  cursor: pointer;
+  font-size: 13px;
 }
-.secondary-btn:disabled { opacity: 0.6; cursor: not-allowed; }
-
+.secondary-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
 @media (max-width: 900px) {
-  .field-row-3 { grid-template-columns: 1fr; }
-  .stepper { overflow-x: auto; padding-bottom: 8px; }
-  .parcel-bar { gap: 12px; }
+  .field-row-3 {
+    grid-template-columns: 1fr;
+  }
+  .stepper {
+    overflow-x: auto;
+    padding-bottom: 8px;
+  }
+  .parcel-bar {
+    gap: 12px;
+  }
 }
 </style>

@@ -162,7 +162,7 @@
 import { computed, ref, nextTick } from "vue";
 import { useRouter } from "vue-router";
 import AppShell from "@/components/layout/AppShell.vue";
-import { saveGeneratedSir, getSirReport, downloadPdf as downloadPdfApi } from "@/api/openaiService";
+import { saveGeneratedSir, generatePdf, downloadPdf as downloadPdfApi } from "@/api/openaiService";
 
 const router = useRouter();
 const saving = ref(false);
@@ -174,6 +174,10 @@ const isBusy = computed(() => saving.value || downloading.value);
 const state = window.history.state || {};
 const report = state?.report || null;
 const summarySource = state?.summarySource || {};
+
+function goNewSir() {
+  router.push({ path: "/sir/new" });
+}
 
 async function downloadPdf() {
   try {
@@ -189,7 +193,7 @@ async function downloadPdf() {
     }
 
     // Step 1: generate PDF and save to blob
-    await getSirReport(reportId);
+    await generatePdf(reportId);
 
     // Step 2: download the saved PDF through your API
     const response = await downloadPdfApi(reportId);
@@ -237,7 +241,7 @@ function extractZip(address?: string): string {
 function extractCounty(text?: string): string {
   if (!text) return "";
   const match = text.match(/\((.*?)\)/);
-  return match ? match[1] : "";
+  return match?.[1] ?? "";
 }
 
 const reportId = ref<string | null>(null);
@@ -403,11 +407,14 @@ function countNeedsVerification(obj: any): number {
   }
 
   if (Array.isArray(obj)) {
-    return obj.reduce((sum, item) => sum + countNeedsVerification(item), 0);
+    return obj.reduce((sum: number, item) => sum + countNeedsVerification(item), 0);
   }
 
   if (typeof obj === "object") {
-    return Object.values(obj).reduce((sum, value) => sum + countNeedsVerification(value), 0);
+    return Object.values(obj).reduce(
+      (sum: number, value) => sum + countNeedsVerification(value),
+      0,
+    );
   }
 
   return 0;

@@ -3,7 +3,7 @@ import { createRouter, createWebHistory } from "vue-router";
 // Lazy load pages
 const LoginView      = () => import("@/features/auth/views/LoginView.vue");
 const DashboardView  = () => import("@/features/dashboard/views/DashboardView.vue");
-const NewSirView     = () => import("@/features/sir/views/NewSirView.vue");
+const NewSirView     = () => import("@/features/sir/views/NewSIRView.vue");
 const SirWizardView  = () => import("@/features/sir/views/SirWizard.vue");
 
 // GIS Portals admin

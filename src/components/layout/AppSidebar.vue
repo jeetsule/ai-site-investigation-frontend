@@ -3,23 +3,26 @@
     <div class="sidebar-overlay"></div>
     <div class="sidebar-grid"></div>
 
-    <div class="sidebar-top d-flex align-items-center justify-content-between gap-2">
-      <div v-if="!collapsed" class="sidebar-brand-wrap">
-        <div class="sidebar-brand-badge">GMC</div>
-        <div>
+    <div class="sidebar-top">
+      <div class="d-flex align-items-center justify-content-between gap-2">
+        <div v-if="!collapsed" class="sidebar-brand-wrap">
+          <div class="sidebar-brand-badge">GMC</div>
           <div class="sidebar-brand">SIR Platform</div>
-          <div class="sidebar-brand-subtitle">AI Site Investigation Report</div>
         </div>
+
+        <button
+          class="btn btn-sm sidebar-toggle"
+          @click="$emit('toggle')"
+          :aria-label="collapsed ? 'Expand sidebar' : 'Collapse sidebar'"
+        >
+          <span v-if="collapsed">»</span>
+          <span v-else>«</span>
+        </button>
       </div>
 
-      <button
-        class="btn btn-sm sidebar-toggle"
-        @click="$emit('toggle')"
-        aria-label="Toggle sidebar"
-      >
-        <span v-if="collapsed">☰</span>
-        <span v-else>✕</span>
-      </button>
+      <div v-if="!collapsed" class="sidebar-brand-subtitle">
+        AI Powered Site Investigation Platform
+      </div>
     </div>
 
     <nav class="nav flex-column sidebar-nav">
@@ -67,7 +70,22 @@
     -->
 
       <button class="nav-link-custom" type="button">
-        <span class="nav-icon">👥</span>
+        <svg
+          class="nav-icon"
+          viewBox="0 0 24 24"
+          width="18"
+          height="18"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+          <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+        </svg>
         <span v-if="!collapsed">Users</span>
       </button>
 
@@ -160,35 +178,41 @@ function go(path: string) {
 .sidebar-brand-wrap {
   display: flex;
   align-items: center;
-  gap: 0.9rem;
+  gap: 0.65rem;
+  min-width: 0;
 }
 
 .sidebar-brand-badge {
+  flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 56px;
-  height: 40px;
-  padding: 0 0.85rem;
-  border-radius: 999px;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
   border: 1px solid rgba(255, 255, 255, 0.2);
   background: rgba(255, 255, 255, 0.08);
   backdrop-filter: blur(8px);
-  font-size: 0.86rem;
+  font-size: 0.72rem;
   font-weight: 700;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.06em;
 }
 
 .sidebar-brand {
   font-weight: 700;
-  font-size: 1.1rem;
-  line-height: 1.1;
+  font-size: 1.05rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .sidebar-brand-subtitle {
-  margin-top: 0.2rem;
-  font-size: 0.8rem;
-  color: rgba(255, 255, 255, 0.72);
+  margin-top: 0.6rem;
+  font-size: 0.68rem;
+  line-height: 1.35;
+  letter-spacing: 0.01em;
+  color: #ffa552;
 }
 
 .sidebar-toggle {
@@ -198,6 +222,9 @@ function go(path: string) {
   border: 1px solid rgba(255, 255, 255, 0.2);
   color: #fff;
   background: rgba(255, 255, 255, 0.06);
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1;
 }
 
 .sidebar-toggle:hover {

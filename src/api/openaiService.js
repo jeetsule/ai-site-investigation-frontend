@@ -7,11 +7,11 @@ import apiClient from "./client";
  * GIS portal is resolved internally by the backend from county + state
  * already stored on the SirReport — no gisPortalId needed from the client.
  *
- * @param {Object} payload  - CreateSirRequest body
- * @param {string} reportId - SirReportId (Guid)
- * @param {string} mode     - PromptMode: "Strict" | "Demo"
+ * @param {Object} payload    - CreateSirRequest body
+ * @param {string} [reportId] - SirReportId (Guid)
+ * @param {string} mode       - PromptMode: "Strict" | "Demo"
  */
-export function generateSir(payload, reportId, mode = "Demo") {
+export function generateSir(payload, reportId = undefined, mode = "Demo") {
   return apiClient.post("/api/openai/generate-sir", payload, {
     params: { reportId, mode },
   });
@@ -63,4 +63,19 @@ export function downloadPdf(reportId) {
 
 export function getMetadata(userId) {
   return apiClient.get(`/api/sir/metadata?userId=${userId}`);
+}
+
+export function getSirById(sirReportId) {
+  return apiClient.get(`/api/sir/${sirReportId}`);
+}
+
+/**
+ * Archives (or unarchives) a SIR report.
+ * @param {string} sirReportId - Guid
+ * @param {boolean} isActive   - false to archive, true to restore
+ */
+export function setSirActive(sirReportId, isActive) {
+  return apiClient.patch(`/api/sir/${sirReportId}/active`, null, {
+    params: { isActive },
+  });
 }

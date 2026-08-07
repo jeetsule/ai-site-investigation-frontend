@@ -6,7 +6,10 @@
         <div class="footer-left">{{ leftText }}</div>
       </div>
 
-      <div class="footer-right">{{ rightText }}</div>
+      <div class="footer-right-wrap text-md-end">
+        <div class="footer-right">{{ rightText }}</div>
+        <div class="footer-credit">Created by Rhea Solutions</div>
+      </div>
     </div>
   </footer>
 </template>
@@ -62,5 +65,12 @@ withDefaults(
 
 .footer-right {
   color: rgba(255, 255, 255, 0.8);
+}
+
+.footer-credit {
+  font-size: 0.78rem;
+  font-style: italic;
+  color: rgba(255, 255, 255, 0.6);
+  margin-top: 0.15rem;
 }
 </style>

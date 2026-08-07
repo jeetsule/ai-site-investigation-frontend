@@ -3,6 +3,11 @@
   "include": ["env.d.ts", "src/**/*", "src/**/*.vue"],
   "exclude": ["src/**/__tests__/*"],
   "compilerOptions": {
+    // Allow importing the plain .js API modules (openaiService.js, authService.js, etc.)
+    // without requiring declaration files; they're not type-checked themselves.
+    "allowJs": true,
+    "checkJs": false,
+
     // Extra safety for array and object lookups, but may have false positives.
     "noUncheckedIndexedAccess": true,
 

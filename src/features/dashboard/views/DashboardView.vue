@@ -1,9 +1,5 @@
 <template>
   <AppShell active-key="dashboard" title="Dashboard">
-    <template #header-actions>
-      <button class="btn btn-success fw-semibold" @click="goNewSir">+ New SIR</button>
-    </template>
-
     <div class="card border-0 shadow-sm mb-4 dashboard-card">
       <div class="card-body">
         <div
@@ -91,6 +87,7 @@
                 <th>Version</th>
                 <th>Created</th>
                 <th>PDF</th>
+                <th class="text-end pe-4">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -125,14 +122,28 @@
                     No PDF
                   </span>
                 </td>
+                <td class="text-end pe-4">
+                  <button
+                    type="button"
+                    class="btn btn-link archive-link p-0"
+                    title="Archive project"
+                    :disabled="archivingId === item.sirReportId"
+                    @click="archiveProject(item.sirReportId)"
+                  >
+                    <span class="archive-icon">🗄️</span>
+                    <span class="small ms-1">{{
+                      archivingId === item.sirReportId ? "Archiving..." : "Archive"
+                    }}</span>
+                  </button>
+                </td>
               </tr>
 
               <tr v-if="!loading && filteredReports.length === 0">
-                <td colspan="6" class="text-center py-4 text-muted">No matching reports found.</td>
+                <td colspan="7" class="text-center py-4 text-muted">No matching reports found.</td>
               </tr>
 
               <tr v-if="loading">
-                <td colspan="6" class="text-center py-4 text-muted">Loading reports...</td>
+                <td colspan="7" class="text-center py-4 text-muted">Loading reports...</td>
               </tr>
             </tbody>
           </table>
@@ -144,11 +155,8 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
-import { useRouter } from "vue-router";
 import AppShell from "@/components/layout/AppShell.vue";
-import { getMetadata, downloadPdf } from "@/api/openaiService";
-
-const router = useRouter();
+import { getMetadata, downloadPdf, setSirActive } from "@/api/openaiService";
 
 interface ReportMetadataItem {
   sirReportId: string;
@@ -168,6 +176,7 @@ const statusFilter = ref("All statuses");
 const loading = ref(false);
 const loadError = ref("");
 const reports = ref<ReportMetadataItem[]>([]);
+const archivingId = ref<string | null>(null);
 
 onMounted(async () => {
   await loadMetadata();
@@ -208,8 +217,19 @@ async function viewPdf(reportId: string) {
   }
 }
 
-function goNewSir() {
-  router.push("/sir/new");
+async function archiveProject(reportId: string) {
+  if (!window.confirm("Archive this project? It will be hidden from the dashboard.")) return;
+
+  archivingId.value = reportId;
+  try {
+    await setSirActive(reportId, false);
+    reports.value = reports.value.filter((item) => item.sirReportId !== reportId);
+  } catch (error: any) {
+    console.error("Error archiving report:", error);
+    loadError.value = error?.response?.data?.message || error?.message || "Failed to archive project.";
+  } finally {
+    archivingId.value = null;
+  }
 }
 
 const filteredReports = computed(() => {
@@ -319,5 +339,27 @@ function statusBadgeClass(status: string) {
 
 .pdf-icon-muted {
   opacity: 0.5;
+}
+
+.archive-link {
+  display: inline-flex;
+  align-items: center;
+  color: #6c757d;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.archive-link:hover:not(:disabled) {
+  color: #dc3545;
+  text-decoration: underline;
+}
+
+.archive-link:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.archive-icon {
+  font-size: 1.1rem;
 }
 </style>
