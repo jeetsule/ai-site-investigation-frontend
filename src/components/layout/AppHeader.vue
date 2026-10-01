@@ -14,6 +14,8 @@
       <div class="d-flex align-items-center gap-2 flex-wrap app-header-actions">
         <slot name="actions" />
 
+        <span class="env-badge">UAT Site</span>
+
         <div class="dropdown user-menu">
           <button
             class="btn user-menu-toggle"
@@ -107,6 +109,21 @@ function logout() {
 
 .app-header-actions :deep(.btn) {
   border-radius: 0.85rem;
+}
+
+.env-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.45rem 0.95rem;
+  border-radius: 999px;
+  background: #ffc107;
+  border: 1px solid #e0a800;
+  color: #3d2c00;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  box-shadow: 0 4px 12px rgba(255, 193, 7, 0.35);
 }
 
 .user-menu-toggle {

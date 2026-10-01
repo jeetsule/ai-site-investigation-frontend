@@ -12,6 +12,17 @@
           <span class="topbar-badge">{{ isDirty ? "Draft — unsaved" : "Draft" }}</span>
         </div>
 
+        <!-- Coverage note (Step 1 only) -->
+        <div v-if="currentStep === 0" class="coverage-note" role="note">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" /><path d="M12 11v5" /><path d="M12 8h.01" />
+          </svg>
+          <span>
+            <strong>Limited coverage (beta).</strong> Currently available for
+            <strong>Jefferson County, AL</strong> and <strong>Richland County, SC</strong>.
+          </span>
+        </div>
+
         <!-- Stepper -->
         <div class="stepper">
           <template v-for="(step, index) in steps" :key="step.key">
@@ -72,7 +83,7 @@
                 v-model="form.parcelId"
                 type="text"
                 class="field-input"
-                placeholder="e.g. R01509-01-05"
+                placeholder="e.g. 0700324000036001"
               />
             </div>
             <div>
@@ -86,16 +97,21 @@
             </div>
             <div>
               <label class="field-label">Zip code</label>
-              <input v-model="form.zipCode" type="text" class="field-input" />
+              <input v-model="form.zipCode" type="text" class="field-input" placeholder="Optional" />
             </div>
           </div>
 
           <div class="field-row-3">
             <div>
               <label class="field-label">City</label>
-              <input v-model="form.city" type="text" class="field-input" />
+              <input
+                v-model="form.city"
+                type="text"
+                class="field-input"
+                placeholder="Leave blank if unincorporated"
+              />
             </div>
-            <div>
+            <div class="county-field">
               <label class="field-label"
                 >County name only <span class="required-asterisk">*</span></label
               >
@@ -103,8 +119,25 @@
                 v-model="form.county"
                 type="text"
                 class="field-input"
-                placeholder="e.g. Richland (no 'County' suffix)"
+                :class="{ 'field-input-error': countyErrorMessage }"
+                placeholder="e.g. Jefferson (no 'County' suffix)"
+                autocomplete="off"
+                @focus="showCountyDropdown = true"
+                @input="showCountyDropdown = true"
+                @blur="onCountyBlur"
               />
+              <ul v-if="showCountyDropdown && countySearchResults.length" class="county-dropdown">
+                <li
+                  v-for="c in countySearchResults"
+                  :key="`${c.name}-${c.state}`"
+                  class="county-dropdown-item"
+                  @mousedown.prevent="selectCounty(c)"
+                >
+                  {{ c.name }}<span v-if="c.state" class="county-dropdown-state"> · {{ c.state }}</span>
+                </li>
+              </ul>
+              <div v-if="countyErrorMessage" class="field-error">{{ countyErrorMessage }}</div>
+              <div v-else-if="countyLoading" class="field-hint">Loading counties…</div>
             </div>
             <div>
               <label class="field-label">State <span class="required-asterisk">*</span></label>
@@ -112,7 +145,7 @@
                 v-model="form.state"
                 type="text"
                 class="field-input"
-                placeholder="e.g. SC"
+                placeholder="e.g. AL"
                 maxlength="2"
               />
             </div>
@@ -129,20 +162,83 @@
               />
             </div>
             <div>
-              <label class="field-label">Proposed use</label>
-              <input v-model="form.proposedUse" type="text" class="field-input" />
+              <label class="field-label"
+                >Proposed use <span class="required-asterisk">*</span></label
+              >
+              <select
+                v-model="form.propertyTypeId"
+                class="field-input property-type-select"
+                :disabled="propertyTypesLoading || isPropertyTypeLocked"
+              >
+                <option :value="null" disabled>
+                  {{ propertyTypesLoading ? "Loading…" : "— Select —" }}
+                </option>
+                <option
+                  v-for="pt in propertyTypes"
+                  :key="pt.propertyTypeId"
+                  :value="pt.propertyTypeId"
+                  :disabled="!isEnabledPropertyType(pt)"
+                >
+                  {{ pt.displayName }}{{ isEnabledPropertyType(pt) ? "" : " (Coming soon)" }}
+                </option>
+              </select>
+              <div v-if="propertyTypesLoadFailed" class="field-error">
+                Could not load property types. Refresh the page to try again.
+              </div>
+              <div v-else-if="isPropertyTypeLocked" class="field-hint">
+                Locked after the report is created.
+              </div>
             </div>
             <div>
-              <label class="field-label">Building size</label>
+              <label class="field-label">{{ sizeLabel }}</label>
               <input
-                v-model="form.buildingSize"
-                type="text"
+                v-model="form.proposedSize"
+                type="number"
+                min="0"
+                step="any"
                 class="field-input"
-                placeholder="e.g. 12,000 sq ft"
+                placeholder="e.g. 10640"
               />
             </div>
           </div>
         </section>
+
+        <!-- What happens next (Step 1 only) -->
+        <div v-if="currentStep === 0" class="next-steps" aria-label="What happens next">
+          <div class="next-step">
+            <span class="next-step-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M6 3h9l4 4v14H6z" /><path d="M14 3v5h5" /><path d="M9 13h7M9 17h7" />
+              </svg>
+            </span>
+            <div>
+              <div class="next-step-title">Reads the official sources</div>
+              <div class="next-step-text">The county's zoning ordinance and GIS layers, not general web results.</div>
+            </div>
+          </div>
+          <div class="next-step">
+            <span class="next-step-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10 14l-3 3a3 3 0 0 1-4-4l3-3" /><path d="M14 10l3-3a3 3 0 0 1 4 4l-3 3" /><path d="M9 15l6-6" />
+              </svg>
+            </span>
+            <div>
+              <div class="next-step-title">Cites every value</div>
+              <div class="next-step-text">Setbacks, parking and permitted uses link to their ordinance section.</div>
+            </div>
+          </div>
+          <div class="next-step">
+            <span class="next-step-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+              </svg>
+            </span>
+            <div>
+              <div class="next-step-title">Your PM reviews it</div>
+              <div class="next-step-text">Edit any field before the final PDF is produced.</div>
+            </div>
+          </div>
+        </div>
 
         <!-- ── Step 2: Review & edit ──────────────────────────────────────── -->
         <section v-else-if="currentStep === 1" class="report-step">
@@ -384,7 +480,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref } from "vue";
+import { computed, onMounted, reactive, ref } from "vue";
 import AppShell from "@/components/layout/AppShell.vue";
 import SirSectionCard from "@/components/sir/SirSectionCard.vue";
 import SirUtilitiesSectionCard from "@/components/sir/SirUtilitiesSectionCard.vue";
@@ -395,6 +491,8 @@ import {
   generatePdf,
   getSirById,
 } from "@/api/openaiService";
+import { getAllGisPortals } from "@/api/gisPortalService";
+import { getPropertyTypes } from "@/api/propertyTypeService";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 interface SirFieldSource {
@@ -435,6 +533,17 @@ interface SourceDocument {
   id: string;
   fileName: string;
   storagePath: string;
+}
+interface CountyOption {
+  name: string;
+  state: string;
+}
+interface PropertyTypeOption {
+  propertyTypeId: number;
+  code: string;
+  displayName: string;
+  sizeMetric?: string | null;
+  sortOrder?: number;
 }
 
 // ── Steps ─────────────────────────────────────────────────────────────────────
@@ -500,9 +609,151 @@ const form = reactive({
   county: "",
   state: "",
   siteAddress: "",
-  proposedUse: "",
-  buildingSize: "",
+  propertyTypeId: null as number | null,
+  proposedSize: "" as string | number,
 });
+
+// ── Property types ────────────────────────────────────────────────────────────
+// Beta: only these codes are selectable; the rest show as "Coming soon".
+// RETAIL_SMALL_FORMAT = "Retail - Small Format / Discount Variety" (matches the Jefferson demo parcel)
+const ENABLED_PROPERTY_TYPE_CODES = ["RETAIL_SMALL_FORMAT"];
+
+const propertyTypes = ref<PropertyTypeOption[]>([]);
+const propertyTypesLoading = ref(true);
+const propertyTypesLoadFailed = ref(false);
+
+function isEnabledPropertyType(pt: PropertyTypeOption): boolean {
+  const code = (pt.code || "").toUpperCase();
+  return ENABLED_PROPERTY_TYPE_CODES.includes(code);
+}
+
+// Property type cannot change once the report exists (server enforces this too)
+const isPropertyTypeLocked = computed(() => !!sirReportId.value);
+
+const selectedPropertyType = computed(
+  () => propertyTypes.value.find((pt) => pt.propertyTypeId === form.propertyTypeId) ?? null,
+);
+
+const SIZE_METRIC_LABELS: Record<string, string> = {
+  gfasqft: "sq ft GFA",
+  sqft: "sq ft",
+  squarefeet: "sq ft",
+  acres: "acres",
+  units: "units",
+  seats: "seats",
+  rooms: "rooms",
+  beds: "beds",
+  pumps: "pumps",
+  bays: "bays",
+};
+
+const sizeMetricLabel = computed(() => {
+  const metric = selectedPropertyType.value?.sizeMetric;
+  if (!metric) return "sq ft";
+  const key = metric.toLowerCase().replace(/[^a-z]/g, "");
+  return SIZE_METRIC_LABELS[key] ?? metric;
+});
+
+const sizeLabel = computed(() => `Proposed size (${sizeMetricLabel.value})`);
+
+const proposedSizeValue = computed<number | null>(() => {
+  const n = Number(form.proposedSize);
+  return form.proposedSize === "" || Number.isNaN(n) ? null : n;
+});
+
+// Legacy text fields still sent so existing prompts keep working until steps 9/14 land
+const legacyProposedUse = computed(() => selectedPropertyType.value?.displayName ?? "");
+const legacyBuildingSize = computed(() =>
+  proposedSizeValue.value == null
+    ? ""
+    : `${proposedSizeValue.value.toLocaleString("en-US")} ${sizeMetricLabel.value}`,
+);
+
+onMounted(async () => {
+  try {
+    const res = await getPropertyTypes();
+    const list: PropertyTypeOption[] = res?.data ?? [];
+    list.sort(
+      (a, b) =>
+        (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.displayName.localeCompare(b.displayName),
+    );
+    propertyTypes.value = list;
+    const enabled = list.filter(isEnabledPropertyType);
+    if (enabled.length === 1 && form.propertyTypeId == null) {
+      form.propertyTypeId = enabled[0]!.propertyTypeId;
+    }
+  } catch (err) {
+    console.error("Failed to load property types:", err);
+    propertyTypesLoadFailed.value = true;
+  } finally {
+    propertyTypesLoading.value = false;
+  }
+});
+
+// ── County lookup (GIS Portals only) ─────────────────────────────────────────
+const countyOptions = ref<CountyOption[]>([]);
+const countyLoading = ref(true);
+const countyLoadFailed = ref(false);
+const showCountyDropdown = ref(false);
+
+onMounted(async () => {
+  try {
+    const res = await getAllGisPortals();
+    const portals = res?.data ?? [];
+    const seen = new Set<string>();
+    const options: CountyOption[] = [];
+    for (const p of portals) {
+      if (!p?.isActive) continue;
+      const type = (p.municipalityType || "").toLowerCase();
+      if (!type.includes("county")) continue;
+      const name = (p.municipalityName || "").replace(/\s+county$/i, "").trim();
+      if (!name) continue;
+      const state = p.stateAbbreviation || "";
+      const key = `${name.toLowerCase()}|${state.toLowerCase()}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      options.push({ name, state });
+    }
+    options.sort((a, b) => a.name.localeCompare(b.name));
+    countyOptions.value = options;
+  } catch (err) {
+    console.error("Failed to load GIS portal counties:", err);
+    countyLoadFailed.value = true;
+  } finally {
+    countyLoading.value = false;
+  }
+});
+
+const countySearchResults = computed(() => {
+  const q = form.county.trim().toLowerCase();
+  if (!q) return [];
+  return countyOptions.value.filter((c) => c.name.toLowerCase().includes(q)).slice(0, 20);
+});
+
+const isValidCounty = computed(() => {
+  if (countyLoadFailed.value) return true; // don't hard-block if the portal list couldn't load
+  const q = form.county.trim().toLowerCase();
+  if (!q) return true;
+  return countyOptions.value.some((c) => c.name.toLowerCase() === q);
+});
+
+const countyErrorMessage = computed(() => {
+  if (countyLoading.value || countyLoadFailed.value) return "";
+  if (!form.county.trim() || isValidCounty.value) return "";
+  return `No GIS portal found for "${form.county.trim()}" County. Select a county from the list, or add it under GIS Portals first.`;
+});
+
+function selectCounty(option: CountyOption): void {
+  form.county = option.name;
+  if (option.state) form.state = option.state;
+  showCountyDropdown.value = false;
+}
+
+function onCountyBlur(): void {
+  setTimeout(() => {
+    showCountyDropdown.value = false;
+  }, 160);
+}
 
 // ── Validation ────────────────────────────────────────────────────────────────
 function validateStep0(): boolean {
@@ -512,6 +763,18 @@ function validateStep0(): boolean {
   }
   if (!form.county.trim() || !form.state.trim()) {
     alert("County and State are required.");
+    return false;
+  }
+  if (!isValidCounty.value) {
+    alert(countyErrorMessage.value || "Please select a county that has a GIS portal on file.");
+    return false;
+  }
+  if (form.propertyTypeId == null) {
+    alert("Proposed use is required.");
+    return false;
+  }
+  if (form.proposedSize !== "" && (proposedSizeValue.value == null || proposedSizeValue.value < 0)) {
+    alert("Proposed size must be a positive number.");
     return false;
   }
   return true;
@@ -547,8 +810,10 @@ async function saveAndGenerate(): Promise<void> {
       county: form.county,
       stateCode: form.state,
       zipCode: form.zipCode,
-      proposedUse: form.proposedUse,
-      buildingSize: form.buildingSize,
+      proposedUse: legacyProposedUse.value,
+      buildingSize: legacyBuildingSize.value,
+      propertyTypeId: form.propertyTypeId,
+      proposedSize: proposedSizeValue.value,
     };
 
     const saveResponse = await saveGeneratedSir(savePayload);
@@ -585,8 +850,10 @@ async function saveAndGenerate(): Promise<void> {
         stateCode: form.state,
         zipCode: form.zipCode,
         projectName: form.projectName,
-        proposedUse: form.proposedUse,
-        buildingSize: form.buildingSize,
+        proposedUse: legacyProposedUse.value,
+        buildingSize: legacyBuildingSize.value,
+        propertyTypeId: form.propertyTypeId,
+        proposedSize: proposedSizeValue.value,
       };
 
       const genResponse = await generateSir(genPayload, saved.sirReportId, "Strict");
@@ -674,8 +941,10 @@ async function retryGeneration(): Promise<void> {
       stateCode: form.state,
       zipCode: form.zipCode,
       projectName: form.projectName,
-      proposedUse: form.proposedUse,
-      buildingSize: form.buildingSize,
+      proposedUse: legacyProposedUse.value,
+      buildingSize: legacyBuildingSize.value,
+      propertyTypeId: form.propertyTypeId,
+      proposedSize: proposedSizeValue.value,
     };
 
     const genResponse = await generateSir(genPayload, sirReportId.value, "Strict");
@@ -759,6 +1028,66 @@ async function handleFinalize(): Promise<void> {
 </script>
 
 <style scoped>
+/* Proposed use dropdown: enabled options black, "Coming soon" options greyed */
+.property-type-select,
+.property-type-select option {
+  color: #111;
+}
+.property-type-select option:disabled {
+  color: #9aa0a6;
+}
+/* Step 1: coverage note */
+.coverage-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #e6effa;
+  border: 1px solid #c3d6ee;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 13px;
+  color: #1b3a63;
+}
+.coverage-note svg {
+  flex-shrink: 0;
+  color: #1d4f91;
+}
+/* Step 1: what happens next */
+.next-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.next-step {
+  display: flex;
+  gap: 10px;
+  background: #fff;
+  border: 1px solid #d7dee8;
+  border-radius: 12px;
+  padding: 14px;
+}
+.next-step-icon {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  background: #e6effa;
+  color: #1d4f91;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.next-step-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1d2733;
+  margin-bottom: 2px;
+}
+.next-step-text {
+  font-size: 12px;
+  color: #5b6573;
+  line-height: 1.45;
+}
 .sir-page {
   padding: 16px;
   max-width: 900px;
@@ -897,6 +1226,56 @@ async function handleFinalize(): Promise<void> {
   color: #d93025;
   margin-left: 3px;
   font-weight: 700;
+}
+.county-field {
+  position: relative;
+}
+.field-input-error {
+  border-color: #d93025 !important;
+}
+.field-input-error:focus {
+  box-shadow: 0 0 0 3px #d9302522;
+}
+.field-error {
+  font-size: 11px;
+  color: #d93025;
+  margin-top: 4px;
+  line-height: 1.4;
+}
+.field-hint {
+  font-size: 11px;
+  color: #798491;
+  margin-top: 4px;
+}
+.county-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  margin: 4px 0 0;
+  padding: 4px;
+  list-style: none;
+  background: #fff;
+  border: 1px solid #d7dee8;
+  border-radius: 8px;
+  box-shadow: 0 6px 16px rgba(20, 30, 45, 0.12);
+  max-height: 220px;
+  overflow-y: auto;
+}
+.county-dropdown-item {
+  padding: 7px 10px;
+  font-size: 13px;
+  color: #1d2733;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.county-dropdown-item:hover {
+  background: #eef2f6;
+}
+.county-dropdown-state {
+  color: #798491;
+  font-size: 11px;
 }
 .portal-confirm {
   padding: 10px 14px;
@@ -1166,6 +1545,9 @@ async function handleFinalize(): Promise<void> {
 }
 @media (max-width: 900px) {
   .field-row-3 {
+    grid-template-columns: 1fr;
+  }
+  .next-steps {
     grid-template-columns: 1fr;
   }
   .stepper {

@@ -57,18 +57,6 @@
         <span v-if="!collapsed">GIS Portals</span>
       </button>
 
-      <!--
-      <button class="nav-link-custom" type="button">
-        <span class="nav-icon">📁</span>
-        <span v-if="!collapsed">Reports</span>
-      </button>
-
-      <button class="nav-link-custom" type="button">
-        <span class="nav-icon">🤖</span>
-        <span v-if="!collapsed">AI Insights</span>
-      </button>
-    -->
-
       <button class="nav-link-custom" type="button">
         <svg
           class="nav-icon"
@@ -89,10 +77,32 @@
         <span v-if="!collapsed">Users</span>
       </button>
 
-      <button class="nav-link-custom" type="button">
-        <span class="nav-icon">⚙️</span>
-        <span v-if="!collapsed">Settings</span>
-      </button>
+      <!-- Settings with Analytics sub-menu -->
+      <div class="nav-group">
+        <button
+          class="nav-link-custom"
+          :class="{ active: activeKey === 'settings' || activeKey === 'analytics' }"
+          type="button"
+          @click="toggleSettings"
+        >
+          <span class="nav-icon">⚙️</span>
+          <span v-if="!collapsed">Settings</span>
+          <span v-if="!collapsed" class="nav-chevron" :class="{ rotated: settingsOpen }">›</span>
+        </button>
+
+        <!-- Sub-menu -->
+        <div v-if="settingsOpen && !collapsed" class="nav-submenu">
+          <button
+            class="nav-link-custom nav-link-sub"
+            :class="{ active: activeKey === 'analytics' }"
+            type="button"
+            @click="go('/analytics')"
+          >
+            <span class="nav-icon">🤖</span>
+            <span>Analytics</span>
+          </button>
+        </div>
+      </div>
     </nav>
 
     <div v-if="!collapsed" class="sidebar-footer-note mt-auto">
@@ -103,9 +113,10 @@
 </template>
 
 <script setup lang="ts">
+import { ref } from "vue";
 import { useRouter } from "vue-router";
 
-defineProps<{
+const props = defineProps<{
   collapsed: boolean;
   activeKey: string;
 }>();
@@ -115,9 +126,16 @@ defineEmits<{
 }>();
 
 const router = useRouter();
+const settingsOpen = ref(
+  props.activeKey === 'analytics' || props.activeKey === 'settings'
+);
 
 function go(path: string) {
   router.push(path);
+}
+
+function toggleSettings() {
+  settingsOpen.value = !settingsOpen.value;
 }
 </script>
 
@@ -155,40 +173,26 @@ function go(path: string) {
   pointer-events: none;
 }
 
-.sidebar-expanded {
-  width: 280px;
-}
-
-.sidebar-collapsed {
-  width: 88px;
-}
+.sidebar-expanded { width: 280px; }
+.sidebar-collapsed { width: 88px; }
 
 .sidebar-top,
 .sidebar-nav,
-.sidebar-footer-note {
-  position: relative;
-  z-index: 1;
-}
+.sidebar-footer-note { position: relative; z-index: 1; }
 
 .sidebar-top {
   padding: 1.25rem 1rem;
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
 }
 
-.sidebar-brand-wrap {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  min-width: 0;
-}
+.sidebar-brand-wrap { display: flex; align-items: center; gap: 0.65rem; min-width: 0; }
 
 .sidebar-brand-badge {
   flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 36px; height: 36px;
   border-radius: 10px;
   border: 1px solid rgba(255, 255, 255, 0.2);
   background: rgba(255, 255, 255, 0.08);
@@ -216,8 +220,7 @@ function go(path: string) {
 }
 
 .sidebar-toggle {
-  min-width: 38px;
-  min-height: 38px;
+  min-width: 38px; min-height: 38px;
   border-radius: 0.8rem;
   border: 1px solid rgba(255, 255, 255, 0.2);
   color: #fff;
@@ -227,15 +230,9 @@ function go(path: string) {
   line-height: 1;
 }
 
-.sidebar-toggle:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
-}
+.sidebar-toggle:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
 
-.sidebar-nav {
-  padding: 1rem 0.75rem;
-  gap: 0.45rem;
-}
+.sidebar-nav { padding: 1rem 0.75rem; gap: 0.45rem; }
 
 .nav-link-custom {
   border: 0;
@@ -250,15 +247,10 @@ function go(path: string) {
   width: 100%;
   font-size: 0.98rem;
   font-weight: 500;
-  transition:
-    background 0.2s ease,
-    transform 0.2s ease;
+  transition: background 0.2s ease, transform 0.2s ease;
 }
 
-.nav-link-custom:hover {
-  background: rgba(255, 255, 255, 0.1);
-  transform: translateX(2px);
-}
+.nav-link-custom:hover { background: rgba(255, 255, 255, 0.1); transform: translateX(2px); }
 
 .nav-link-custom.active {
   background: rgba(255, 255, 255, 0.16);
@@ -271,6 +263,30 @@ function go(path: string) {
   display: inline-flex;
   justify-content: center;
   font-size: 1rem;
+}
+
+.nav-chevron {
+  margin-left: auto;
+  font-size: 1.1rem;
+  transition: transform 0.2s ease;
+  opacity: 0.7;
+}
+
+.nav-chevron.rotated { transform: rotate(90deg); }
+
+.nav-group { display: flex; flex-direction: column; }
+
+.nav-submenu {
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nav-link-sub {
+  padding: 0.65rem 1rem;
+  font-size: 0.9rem;
+  border-radius: 12px;
 }
 
 .sidebar-footer-note {

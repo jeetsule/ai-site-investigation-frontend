@@ -79,3 +79,7 @@ export function setSirActive(sirReportId, isActive) {
     params: { isActive },
   });
 }
+
+export function getAnalytics() {
+  return apiClient.get("/api/sir/analytics");
+}

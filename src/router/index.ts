@@ -10,21 +10,13 @@ const SirWizardView  = () => import("@/features/sir/views/SirWizard.vue");
 const GisPortalListView = () => import("@/features/gis-portals/views/GisPortalListView.vue");
 const GisPortalFormView = () => import("@/features/gis-portals/views/GisPortalFormView.vue");
 
+// Analytics
+const AiPerformanceDashboard = () => import("@/features/analytics/views/AiPerformanceDashboard.vue");
+
 const routes = [
-  {
-    path: "/",
-    redirect: "/login",
-  },
-  {
-    path: "/login",
-    name: "login",
-    component: LoginView,
-  },
-  {
-    path: "/dashboard",
-    name: "dashboard",
-    component: DashboardView,
-  },
+  { path: "/", redirect: "/login" },
+  { path: "/login",     name: "login",     component: LoginView },
+  { path: "/dashboard", name: "dashboard", component: DashboardView },
   /*
   {
     path: "/sir/new",
@@ -36,28 +28,15 @@ const routes = [
     name: "sir-report",
     component: () => import("../features/sir/views/SirReportView.vue"),
   },
-  {
-    path: "/sir-wizard",
-    name: "new-sir",
-    component: SirWizardView,
-  },
+  { path: "/sir-wizard", name: "new-sir", component: SirWizardView },
 
   // ── GIS Portals ──────────────────────────────────────────────────────────
-  {
-    path: "/gis-portals",
-    name: "gis-portals",
-    component: GisPortalListView,
-  },
-  {
-    path: "/gis-portals/add",
-    name: "gis-portals-add",
-    component: GisPortalFormView,
-  },
-  {
-    path: "/gis-portals/edit/:id",
-    name: "gis-portals-edit",
-    component: GisPortalFormView,
-  },
+  { path: "/gis-portals",          name: "gis-portals",      component: GisPortalListView },
+  { path: "/gis-portals/add",      name: "gis-portals-add",  component: GisPortalFormView },
+  { path: "/gis-portals/edit/:id", name: "gis-portals-edit", component: GisPortalFormView },
+
+  // ── Analytics ─────────────────────────────────────────────────────────────
+  { path: "/analytics", name: "analytics", component: AiPerformanceDashboard },
 ];
 
 const router = createRouter({

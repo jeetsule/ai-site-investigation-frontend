@@ -18,6 +18,12 @@ export function resolveByAddressDirect(payload) {
 
 //function to get the facts from extract
 
-export function extractByReportId(reportId) {
-  return apiParcelClient.post(`/api/facts/extract-by-report/${reportId}`);
+// propertyType (optional): { propertyTypeId, code, displayName, ordinanceSynonyms, sizeMetric, proposedSize }
+// When provided, MunicodeLocator also extracts use-specific facts for that type.
+export function extractByReportId(reportId, propertyType = null, forceRefresh = false) {
+  return apiParcelClient.post(
+    `/api/facts/extract-by-report/${reportId}`,
+    propertyType ?? undefined,
+    { params: { forceRefresh } },
+  );
 }
