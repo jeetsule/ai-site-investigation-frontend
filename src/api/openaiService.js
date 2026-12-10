@@ -17,6 +17,25 @@ export function generateSir(payload, reportId = undefined, mode = "Demo") {
   });
 }
 
+/**
+ * Queues report generation for a saved report (Hangfire job on SirService).
+ * Returns 202 { reportId, jobId, reused }. If a generation is already running
+ * for the report, the same job is returned.
+ * @param {string} reportId - SirReportId (Guid)
+ */
+export function queueGeneration(reportId) {
+  return apiClient.post(`/api/sir/${reportId}/generate`);
+}
+
+/**
+ * { status: NotStarted|Queued|Running|Completed|Failed|Cancelled,
+ *   stage: EnsuringFacts|WaitingForFacts|Generating, error, retrying, warnings[] }
+ * @param {string} reportId - SirReportId (Guid)
+ */
+export function getGenerationStatus(reportId) {
+  return apiClient.get(`/api/sir/${reportId}/generation-status`);
+}
+
 // ── Report save ───────────────────────────────────────────────────────────────
 
 export function saveGeneratedSir(payload) {
