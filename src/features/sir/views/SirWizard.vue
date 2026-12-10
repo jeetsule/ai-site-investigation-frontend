@@ -201,6 +201,22 @@
               />
             </div>
           </div>
+
+          <div class="field-row-3">
+            <div>
+              <label class="field-label">Zoning district</label>
+              <input
+                v-model="form.zoningDistrict"
+                type="text"
+                class="field-input"
+                placeholder="e.g. C-1"
+                maxlength="20"
+              />
+              <div class="field-hint">
+                From the county zoning map. Used to pull that district's setbacks, height and lot rules.
+              </div>
+            </div>
+          </div>
         </section>
 
         <!-- What happens next (Step 1 only) -->
@@ -290,6 +306,10 @@
             <div v-if="portalWarning" class="portal-warning">
               ⚠ No GIS portal found for {{ form.county }} County, {{ form.state }}. Report generated
               without GIS grounding.
+            </div>
+
+            <div v-for="(warning, i) in generationWarnings" :key="i" class="portal-warning">
+              ⚠ {{ warning }}
             </div>
 
             <!-- Parcel summary bar -->
@@ -480,13 +500,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from "vue";
 import AppShell from "@/components/layout/AppShell.vue";
 import SirSectionCard from "@/components/sir/SirSectionCard.vue";
 import SirUtilitiesSectionCard from "@/components/sir/SirUtilitiesSectionCard.vue";
 import {
   saveGeneratedSir,
-  generateSir,
+  queueGeneration,
+  getGenerationStatus,
   saveFindingsDraft,
   generatePdf,
   getSirById,
@@ -563,27 +584,30 @@ const isGeneratingPdf = ref(false);
 const reportGenerated = ref(false);
 const reportProgress = ref(0);
 
-// Status line shown while a report is generating, phrased as the agent narrating
-// its own steps. Keyed to reportProgress, which the ticker below advances in
-// fixed increments — there's no real step feed from the backend for one call.
-const generatingSteps = [
-  { at: 0, text: "Locating the parcel and confirming jurisdiction..." },
-  { at: 15, text: "Pulling zoning district data from the county GIS portal..." },
-  { at: 30, text: "Searching Municode for the applicable zoning ordinance..." },
-  { at: 45, text: "Reading setback, height, and parking requirements..." },
-  { at: 60, text: "Checking your proposed use against permitted uses..." },
-  { at: 75, text: "Pulling utilities and fire department requirements..." },
-  {
-    at: 85,
-    text: "Almost there — structuring your full SIR report with all findings and putting the finishing touches on your report — just a moment...",
+// Status line shown while a report is generating. Driven by the backend job's
+// stage (GET /api/sir/{id}/generation-status); progress creeps within each stage.
+const generatingStatus = ref("Queuing your report...");
+const generationWarnings = ref<string[]>([]);
+
+const STAGES: Record<string, { from: number; to: number; text: string }> = {
+  Queued: { from: 5, to: 10, text: "Queued — starting shortly..." },
+  EnsuringFacts: {
+    from: 10,
+    to: 20,
+    text: "Locating the parcel's jurisdiction and checking the ordinance library...",
   },
-];
-const generatingStatus = computed(() =>
-  generatingSteps.reduce(
-    (status, step) => (reportProgress.value >= step.at ? step.text : status),
-    generatingSteps[0]!.text,
-  ),
-);
+  WaitingForFacts: {
+    from: 20,
+    to: 60,
+    text: "Reading the zoning ordinance for this district and use — the first report for a new district takes a few minutes...",
+  },
+  Generating: {
+    from: 60,
+    to: 95,
+    text: "Writing your SIR — setbacks, parking, utilities and permits, each with its citation...",
+  },
+};
+
 const reportDataId = ref("");
 const sirReportId = ref("");
 const pdfUrl = ref("");
@@ -611,6 +635,7 @@ const form = reactive({
   siteAddress: "",
   propertyTypeId: null as number | null,
   proposedSize: "" as string | number,
+  zoningDistrict: "",
 });
 
 // ── Property types ────────────────────────────────────────────────────────────
@@ -814,6 +839,7 @@ async function saveAndGenerate(): Promise<void> {
       buildingSize: legacyBuildingSize.value,
       propertyTypeId: form.propertyTypeId,
       proposedSize: proposedSizeValue.value,
+      zoningDistrict: form.zoningDistrict.trim() || null,
     };
 
     const saveResponse = await saveGeneratedSir(savePayload);
@@ -832,90 +858,34 @@ async function saveAndGenerate(): Promise<void> {
 
     localStorage.setItem("currentReportId", saved.sirReportId);
     currentStep.value = 1;
-    isGenerating.value = true;
-    reportProgress.value = 10;
-
-    const ticker = setInterval(() => {
-      if (reportProgress.value < 85) reportProgress.value += 5;
-    }, 1500);
-
-    try {
-      const genPayload = {
-        sirReportId: saved.sirReportId,
-        userId: localStorage.getItem("userId") || "",
-        parcelId: form.parcelId,
-        siteAddress: form.siteAddress,
-        city: form.city,
-        county: form.county,
-        stateCode: form.state,
-        zipCode: form.zipCode,
-        projectName: form.projectName,
-        proposedUse: legacyProposedUse.value,
-        buildingSize: legacyBuildingSize.value,
-        propertyTypeId: form.propertyTypeId,
-        proposedSize: proposedSizeValue.value,
-      };
-
-      const genResponse = await generateSir(genPayload, saved.sirReportId, "Strict");
-      reportProgress.value = 100;
-      clearInterval(ticker);
-
-      const data = genResponse?.data;
-      if (!data?.success) throw new Error(data?.errorMessage || "Report generation failed.");
-
-      mapSectionsFromResponse(data);
-
-      try {
-        const sirResponse = await getSirById(saved.sirReportId);
-        if (sirResponse?.data?.sourceDocuments?.length)
-          sourceDocuments.value = sirResponse.data.sourceDocuments;
-      } catch {
-        /* non-blocking */
-      }
-
-      reportGenerated.value = true;
-      isDirty.value = true;
-    } catch (genErr: any) {
-      clearInterval(ticker);
-      const message = genErr?.message || "";
-      if (message.toLowerCase().includes("timeout") || message.toLowerCase().includes("canceled")) {
-        generationError.value = "The report took too long to generate.";
-        generationErrorDetail.value =
-          "This can happen with complex counties. Please try again — subsequent attempts are usually faster.";
-      } else if (
-        message.toLowerCase().includes("credit") ||
-        message.toLowerCase().includes("billing")
-      ) {
-        generationError.value = "AI service credits have been exhausted.";
-        generationErrorDetail.value =
-          "Please contact your administrator to add Anthropic API credits before generating another report.";
-      } else if (
-        message.toLowerCase().includes("network") ||
-        message.toLowerCase().includes("fetch")
-      ) {
-        generationError.value = "Could not reach the report generation service.";
-        generationErrorDetail.value = "Check your network connection and try again.";
-      } else {
-        generationError.value = "Report generation failed.";
-        generationErrorDetail.value = message || "An unexpected error occurred. Please try again.";
-      }
-    } finally {
-      clearInterval(ticker);
-      isGenerating.value = false;
-    }
   } catch (err: any) {
     generationError.value = "Failed to save the report.";
     generationErrorDetail.value = err?.message || "Please check your input and try again.";
     currentStep.value = 1;
-    isGenerating.value = false;
     console.error("saveAndGenerate error:", err);
+    return;
   } finally {
     isSaving.value = false;
   }
+
+  await startGeneration();
 }
 
-// ── Retry ─────────────────────────────────────────────────────────────────────
-async function retryGeneration(): Promise<void> {
+// ── Queued generation + polling ───────────────────────────────────────────────
+const POLL_MS = 4000;
+const MAX_WAIT_MS = 30 * 60 * 1000; // matches the job's fact timeout + one retry
+let pollTimer: ReturnType<typeof setTimeout> | null = null;
+let pollStartedAt = 0;
+let currentStage = "";
+
+function stopPolling(): void {
+  if (pollTimer) clearTimeout(pollTimer);
+  pollTimer = null;
+}
+onBeforeUnmount(stopPolling);
+
+/** POSTs .../generate (the backend reuses a job that is already running), then polls. */
+async function startGeneration(): Promise<void> {
   if (!sirReportId.value) {
     goToStep(0);
     return;
@@ -923,49 +893,145 @@ async function retryGeneration(): Promise<void> {
 
   generationError.value = null;
   generationErrorDetail.value = null;
+  generationWarnings.value = [];
+  reportGenerated.value = false;
   isGenerating.value = true;
-  reportProgress.value = 10;
-
-  const ticker = setInterval(() => {
-    if (reportProgress.value < 85) reportProgress.value += 5;
-  }, 1500);
+  reportProgress.value = 5;
+  generatingStatus.value = STAGES.Queued!.text;
 
   try {
-    const genPayload = {
-      sirReportId: sirReportId.value,
-      userId: localStorage.getItem("userId") || "",
-      parcelId: form.parcelId,
-      siteAddress: form.siteAddress,
-      city: form.city,
-      county: form.county,
-      stateCode: form.state,
-      zipCode: form.zipCode,
-      projectName: form.projectName,
-      proposedUse: legacyProposedUse.value,
-      buildingSize: legacyBuildingSize.value,
-      propertyTypeId: form.propertyTypeId,
-      proposedSize: proposedSizeValue.value,
-    };
+    await queueGeneration(sirReportId.value);
+  } catch (err: any) {
+    showGenerationError(err?.response?.data?.message || err?.message || "");
+    return;
+  }
 
-    const genResponse = await generateSir(genPayload, sirReportId.value, "Strict");
-    reportProgress.value = 100;
-    clearInterval(ticker);
+  beginPolling();
+}
 
-    const data = genResponse?.data;
-    if (!data?.success) throw new Error(data?.errorMessage || "Report generation failed.");
+function beginPolling(): void {
+  stopPolling();
+  pollStartedAt = Date.now();
+  currentStage = "";
+  isGenerating.value = true;
+  void pollOnce();
+}
 
+async function pollOnce(): Promise<void> {
+  try {
+    const res = await getGenerationStatus(sirReportId.value);
+    const st = res?.data ?? {};
+
+    if (st.status === "Completed") {
+      generationWarnings.value = st.warnings ?? [];
+      reportProgress.value = 100;
+      await loadGeneratedReport();
+      return;
+    }
+
+    if (st.status === "Failed" || st.status === "Cancelled") {
+      showGenerationError(st.error || "");
+      return;
+    }
+
+    // Queued / Running
+    const stageKey = st.status === "Queued" ? "Queued" : st.stage || "EnsuringFacts";
+    const stage = STAGES[stageKey] ?? STAGES.EnsuringFacts!;
+    if (stageKey !== currentStage) {
+      currentStage = stageKey;
+      reportProgress.value = Math.max(reportProgress.value, stage.from);
+    } else if (reportProgress.value < stage.to) {
+      reportProgress.value += 1;
+    }
+    generatingStatus.value = st.retrying
+      ? "The first attempt hit a problem — retrying automatically..."
+      : stage.text;
+  } catch (err: any) {
+    // A failed status call is not a failed generation: keep polling until the deadline
+    console.warn("generation-status poll failed:", err?.message);
+  }
+
+  if (Date.now() - pollStartedAt > MAX_WAIT_MS) {
+    showGenerationError("timeout");
+    return;
+  }
+  pollTimer = setTimeout(pollOnce, POLL_MS);
+}
+
+/** The job has saved the sections; read them back from the report. */
+async function loadGeneratedReport(): Promise<void> {
+  try {
+    const sirResponse = await getSirById(sirReportId.value);
+    const data = sirResponse?.data;
     mapSectionsFromResponse(data);
+    if (data?.sourceDocuments?.length) sourceDocuments.value = data.sourceDocuments;
     reportGenerated.value = true;
     isDirty.value = true;
-  } catch (retryErr: any) {
-    clearInterval(ticker);
-    generationError.value = "Retry failed.";
-    generationErrorDetail.value = retryErr?.message || "Please go back and try again.";
-  } finally {
-    clearInterval(ticker);
+    stopPolling();
     isGenerating.value = false;
+  } catch (err: any) {
+    showGenerationError(err?.message || "The report finished but could not be loaded.");
   }
 }
+
+function showGenerationError(message: string): void {
+  stopPolling();
+  isGenerating.value = false;
+  const m = (message || "").toLowerCase();
+  if (m.includes("timeout") || m.includes("not ready after")) {
+    generationError.value = "The report is taking longer than expected.";
+    generationErrorDetail.value =
+      "The ordinance for this jurisdiction is still being read. Retry in a few minutes — the work already done is kept.";
+  } else if (m.includes("credit") || m.includes("billing")) {
+    generationError.value = "AI service credits have been exhausted.";
+    generationErrorDetail.value =
+      "Please contact your administrator to add API credits before generating another report.";
+  } else if (m.includes("network")) {
+    generationError.value = "Could not reach the report generation service.";
+    generationErrorDetail.value = "Check your network connection and try again.";
+  } else {
+    generationError.value = "Report generation failed.";
+    generationErrorDetail.value = message || "An unexpected error occurred. Please try again.";
+  }
+}
+
+// ── Retry ─────────────────────────────────────────────────────────────────────
+async function retryGeneration(): Promise<void> {
+  await startGeneration();
+}
+
+// ── Resume after a page reload ────────────────────────────────────────────────
+// If the last report started from this browser is still generating, pick it back up.
+onMounted(async () => {
+  const lastId = localStorage.getItem("currentReportId");
+  if (!lastId) return;
+  try {
+    const statusRes = await getGenerationStatus(lastId);
+    const status = statusRes?.data?.status;
+    if (status !== "Queued" && status !== "Running") return;
+
+    const header = (await getSirById(lastId))?.data;
+    if (!header) return;
+
+    sirReportId.value = lastId;
+    form.parcelId = header.parcelId ?? "";
+    form.projectName = header.projectName ?? "";
+    form.zipCode = header.zipCode ?? "";
+    form.city = header.city ?? "";
+    form.county = header.county ?? "";
+    form.state = header.stateCode ?? "";
+    form.siteAddress = header.siteAddress ?? "";
+    form.propertyTypeId = header.propertyTypeId ?? null;
+    form.proposedSize = header.proposedSize ?? "";
+    form.zoningDistrict = header.zoningDistrict ?? "";
+
+    currentStep.value = 1;
+    reportProgress.value = 10;
+    beginPolling();
+  } catch {
+    /* nothing to resume */
+  }
+});
 
 // ── Map sections ──────────────────────────────────────────────────────────────
 function mapSectionsFromResponse(data: any): void {
