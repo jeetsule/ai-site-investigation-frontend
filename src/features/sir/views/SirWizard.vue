@@ -151,6 +151,155 @@
             </div>
           </div>
 
+          <!-- Jurisdiction: inside city limits or unincorporated county -->
+          <div class="jurisdiction-block">
+            <label class="field-label"
+              >Whose zoning applies? <span class="required-asterisk">*</span></label
+            >
+            <div class="jurisdiction-choice">
+              <label class="radio-option">
+                <input v-model="form.jurisdictionKind" type="radio" value="city" :disabled="isJurisdictionLocked" />
+                Inside city / town limits
+              </label>
+              <label class="radio-option">
+                <input v-model="form.jurisdictionKind" type="radio" value="county" :disabled="isJurisdictionLocked" />
+                Unincorporated {{ form.county ? `${form.county} County` : "county" }}
+              </label>
+            </div>
+            <div class="field-hint">
+              Not sure? Check city limits on the county GIS map. A city address doesn't always mean
+              inside city limits.
+            </div>
+
+            <div v-if="form.jurisdictionKind === 'city'" class="city-picker">
+              <div v-if="!canLoadCities" class="field-hint">Select the county first.</div>
+              <template v-else>
+                <select
+                  v-model="form.cityMunicipalityId"
+                  class="field-input city-select"
+                  :disabled="citiesLoading || isJurisdictionLocked"
+                  @change="onCitySelected"
+                >
+                  <option :value="null" disabled>
+                    {{ citiesLoading ? "Loading cities…" : "— Select city / town —" }}
+                  </option>
+                  <option
+                    v-for="c in cities"
+                    :key="c.municipalityId"
+                    :value="c.municipalityId"
+                    :disabled="!c.hasOrdinance"
+                  >
+                    {{ c.name }}{{ cityOptionSuffix(c) }}
+                  </option>
+                </select>
+                <button
+                  v-if="!isJurisdictionLocked && !addCity.open"
+                  type="button"
+                  class="link-btn"
+                  @click="openAddCity"
+                >
+                  + Add a city / town
+                </button>
+                <div v-if="citiesLoadFailed" class="field-error">
+                  Could not load cities for this county.
+                </div>
+              </template>
+
+              <!-- Add a city -->
+              <div v-if="addCity.open" class="add-city-panel">
+                <div class="add-city-title">Add a city / town in {{ form.county }} County, {{ form.state }}</div>
+                <div class="add-city-row">
+                  <select v-model="addCity.type" class="field-input add-city-type">
+                    <option value="City">City of</option>
+                    <option value="Town">Town of</option>
+                    <option value="Village">Village of</option>
+                  </select>
+                  <input
+                    v-model="addCity.name"
+                    type="text"
+                    class="field-input"
+                    placeholder="e.g. Weaverville"
+                    @keyup.enter="findOrdinance"
+                  />
+                  <button
+                    type="button"
+                    class="primary-btn"
+                    :disabled="addCity.searching || !addCity.name.trim()"
+                    @click="findOrdinance"
+                  >
+                    {{ addCity.searching ? "Searching… (up to a minute)" : "Find ordinance" }}
+                  </button>
+                </div>
+
+                <div v-if="addCity.error" class="field-error">{{ addCity.error }}</div>
+
+                <div v-if="addCity.result" class="add-city-result">
+                  <div v-if="addCity.result.similarExisting?.length" class="portal-warning">
+                    Already on file:
+                    <button
+                      v-for="c in addCity.result.similarExisting"
+                      :key="c.municipalityId"
+                      type="button"
+                      class="link-btn"
+                      @click="useExistingCity(c.municipalityId)"
+                    >
+                      {{ c.name }}
+                    </button>
+                    — use one of these if it's the same place.
+                  </div>
+
+                  <div class="add-city-found">
+                    <strong>{{ addCity.result.name }}, {{ form.state }}</strong>
+                    <span v-if="addCity.result.found">
+                      — {{ addCity.result.publisher }} · AI confidence:
+                      <span :class="confidenceClass">{{ addCity.result.confidence || "Unknown" }}</span>
+                    </span>
+                    <span v-else> — no ordinance found automatically.</span>
+                  </div>
+                  <div v-if="addCity.result.notes" class="field-hint">{{ addCity.result.notes }}</div>
+
+                  <label class="checkbox-option">
+                    <input v-model="addCity.usesCountyOrdinance" type="checkbox" />
+                    This {{ addCity.type.toLowerCase() }} uses {{ form.county }} County's zoning instead of its own
+                  </label>
+
+                  <template v-if="!addCity.usesCountyOrdinance">
+                    <label class="field-label">Zoning ordinance URL</label>
+                    <input
+                      v-model="addCity.url"
+                      type="url"
+                      class="field-input"
+                      placeholder="Paste the ordinance link if none was found"
+                    />
+                    <a v-if="addCity.url" :href="addCity.url" target="_blank" rel="noopener" class="portal-url">
+                      Open the ordinance ↗
+                    </a>
+                    <label class="checkbox-option">
+                      <input v-model="addCity.checked" type="checkbox" />
+                      I opened the link and it is {{ addCity.result.name }}'s code of ordinances
+                    </label>
+                  </template>
+
+                  <div class="add-city-actions">
+                    <button
+                      type="button"
+                      class="primary-btn"
+                      :disabled="!canConfirmCity || addCity.saving"
+                      @click="confirmCity"
+                    >
+                      {{ addCity.saving ? "Saving…" : "Use this ordinance" }}
+                    </button>
+                    <button type="button" class="secondary-btn" @click="closeAddCity">Cancel</button>
+                  </div>
+                  <div class="field-hint">
+                    Saved as PM-confirmed; an admin reviews new cities. The first report for a new city
+                    takes about 10 minutes while its ordinance is read.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <div class="field-row-3">
             <div>
               <label class="field-label">Site address</label>
@@ -500,7 +649,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
 import AppShell from "@/components/layout/AppShell.vue";
 import SirSectionCard from "@/components/sir/SirSectionCard.vue";
 import SirUtilitiesSectionCard from "@/components/sir/SirUtilitiesSectionCard.vue";
@@ -514,6 +663,7 @@ import {
 } from "@/api/openaiService";
 import { getAllGisPortals } from "@/api/gisPortalService";
 import { getPropertyTypes } from "@/api/propertyTypeService";
+import { getCities, lookupCity, addCity as addCityApi } from "@/api/jurisdictionService";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 interface SirFieldSource {
@@ -636,6 +786,9 @@ const form = reactive({
   propertyTypeId: null as number | null,
   proposedSize: "" as string | number,
   zoningDistrict: "",
+  // "city" = inside city/town limits (cityMunicipalityId), "county" = unincorporated
+  jurisdictionKind: "" as "" | "city" | "county",
+  cityMunicipalityId: null as number | null,
 });
 
 // ── Property types ────────────────────────────────────────────────────────────
@@ -780,6 +933,161 @@ function onCountyBlur(): void {
   }, 160);
 }
 
+// ── Jurisdiction (city / unincorporated county) ─────────────────────────────
+interface CityOption {
+  municipalityId: number;
+  name: string;
+  type: string;
+  usesCountyOrdinance: boolean;
+  hasOrdinance: boolean;
+  ordinanceUrl?: string | null;
+  verificationSource?: string | null;
+}
+
+const cities = ref<CityOption[]>([]);
+const citiesLoading = ref(false);
+const citiesLoadFailed = ref(false);
+
+// Jurisdiction can't change once the report exists (the facts are tied to it)
+const isJurisdictionLocked = computed(() => !!sirReportId.value);
+
+const canLoadCities = computed(
+  () => !!form.county.trim() && form.state.trim().length === 2 && isValidCounty.value,
+);
+
+const selectedCity = computed(
+  () => cities.value.find((c) => c.municipalityId === form.cityMunicipalityId) ?? null,
+);
+
+function cityOptionSuffix(c: CityOption): string {
+  if (!c.hasOrdinance) return " (no ordinance on file)";
+  if (c.usesCountyOrdinance) return " (uses county zoning)";
+  if (c.verificationSource === "PM") return " (PM-confirmed)";
+  return "";
+}
+
+async function loadCities(): Promise<void> {
+  if (!canLoadCities.value) {
+    cities.value = [];
+    return;
+  }
+  citiesLoading.value = true;
+  citiesLoadFailed.value = false;
+  try {
+    const res = await getCities(form.county.trim(), form.state.trim());
+    cities.value = res?.data?.cities ?? [];
+  } catch (err: any) {
+    // 404 = county not set up in MunicodeLocator yet: no cities, not an error
+    cities.value = [];
+    citiesLoadFailed.value = err?.response?.status !== 404;
+  } finally {
+    citiesLoading.value = false;
+  }
+}
+
+let citiesTimer: ReturnType<typeof setTimeout> | null = null;
+watch(
+  () => [form.county, form.state, form.jurisdictionKind],
+  () => {
+    if (form.jurisdictionKind !== "city") return;
+    if (citiesTimer) clearTimeout(citiesTimer);
+    citiesTimer = setTimeout(loadCities, 400);
+  },
+);
+
+function onCitySelected(): void {
+  if (selectedCity.value) form.city = selectedCity.value.name;
+}
+
+// "Add a city"
+const addCity = reactive({
+  open: false,
+  type: "City",
+  name: "",
+  searching: false,
+  saving: false,
+  error: "",
+  result: null as any,
+  url: "",
+  usesCountyOrdinance: false,
+  checked: false,
+});
+
+function openAddCity(): void {
+  Object.assign(addCity, {
+    open: true, type: "City", name: "", searching: false, saving: false, error: "",
+    result: null, url: "", usesCountyOrdinance: false, checked: false,
+  });
+}
+function closeAddCity(): void {
+  addCity.open = false;
+}
+
+const confidenceClass = computed(() => {
+  const c = (addCity.result?.confidence || "").toLowerCase();
+  return c === "high" ? "conf-high" : c === "medium" ? "conf-medium" : "conf-low";
+});
+
+const canConfirmCity = computed(() => {
+  if (!addCity.result) return false;
+  if (addCity.usesCountyOrdinance) return true;
+  return /^https?:\/\/\S+$/i.test(addCity.url.trim()) && addCity.checked;
+});
+
+async function findOrdinance(): Promise<void> {
+  if (!addCity.name.trim()) return;
+  addCity.searching = true;
+  addCity.error = "";
+  addCity.result = null;
+  try {
+    const res = await lookupCity({
+      county: form.county.trim(),
+      state: form.state.trim(),
+      cityName: addCity.name.trim(),
+      type: addCity.type,
+    });
+    addCity.result = res?.data;
+    addCity.url = res?.data?.ordinanceUrl ?? "";
+    addCity.checked = false;
+  } catch (err: any) {
+    addCity.error =
+      err?.response?.data?.message || err?.message || "The ordinance search failed. Try again.";
+  } finally {
+    addCity.searching = false;
+  }
+}
+
+async function confirmCity(): Promise<void> {
+  addCity.saving = true;
+  addCity.error = "";
+  try {
+    const res = await addCityApi({
+      county: form.county.trim(),
+      state: form.state.trim(),
+      cityName: addCity.result?.name || addCity.name.trim(),
+      type: addCity.type,
+      usesCountyOrdinance: addCity.usesCountyOrdinance,
+      ordinanceUrl: addCity.usesCountyOrdinance ? null : addCity.url.trim(),
+      publisher: addCity.result?.publisher ?? null,
+      userId: localStorage.getItem("userId") || null,
+    });
+    await loadCities();
+    form.cityMunicipalityId = res?.data?.municipalityId ?? null;
+    onCitySelected();
+    addCity.open = false;
+  } catch (err: any) {
+    addCity.error = err?.response?.data?.message || err?.message || "Could not save the city.";
+  } finally {
+    addCity.saving = false;
+  }
+}
+
+function useExistingCity(municipalityId: number): void {
+  form.cityMunicipalityId = municipalityId;
+  onCitySelected();
+  addCity.open = false;
+}
+
 // ── Validation ────────────────────────────────────────────────────────────────
 function validateStep0(): boolean {
   if (!form.parcelId.trim()) {
@@ -793,6 +1101,20 @@ function validateStep0(): boolean {
   if (!isValidCounty.value) {
     alert(countyErrorMessage.value || "Please select a county that has a GIS portal on file.");
     return false;
+  }
+  if (!form.jurisdictionKind) {
+    alert("Choose whether the parcel is inside city / town limits or in the unincorporated county.");
+    return false;
+  }
+  if (form.jurisdictionKind === "city") {
+    if (!selectedCity.value) {
+      alert("Select the city / town, or add it with \"+ Add a city / town\".");
+      return false;
+    }
+    if (!selectedCity.value.hasOrdinance) {
+      alert(`No ordinance on file for ${selectedCity.value.name}. Add it with "+ Add a city / town".`);
+      return false;
+    }
   }
   if (form.propertyTypeId == null) {
     alert("Proposed use is required.");
@@ -831,7 +1153,7 @@ async function saveAndGenerate(): Promise<void> {
       parcelId: form.parcelId,
       projectName: form.projectName,
       siteAddress: form.siteAddress,
-      city: form.city,
+      city: form.jurisdictionKind === "city" ? (selectedCity.value?.name ?? form.city) : form.city,
       county: form.county,
       stateCode: form.state,
       zipCode: form.zipCode,
@@ -840,6 +1162,9 @@ async function saveAndGenerate(): Promise<void> {
       propertyTypeId: form.propertyTypeId,
       proposedSize: proposedSizeValue.value,
       zoningDistrict: form.zoningDistrict.trim() || null,
+      jurisdictionMunicipalityId:
+        form.jurisdictionKind === "city" ? form.cityMunicipalityId : null,
+      jurisdictionName: form.jurisdictionKind === "city" ? (selectedCity.value?.name ?? null) : null,
     };
 
     const saveResponse = await saveGeneratedSir(savePayload);
@@ -1024,6 +1349,15 @@ onMounted(async () => {
     form.propertyTypeId = header.propertyTypeId ?? null;
     form.proposedSize = header.proposedSize ?? "";
     form.zoningDistrict = header.zoningDistrict ?? "";
+    form.jurisdictionKind = header.jurisdictionMunicipalityId ? "city" : "county";
+    form.cityMunicipalityId = header.jurisdictionMunicipalityId ?? null;
+    if (header.jurisdictionMunicipalityId) {
+      cities.value = [{
+        municipalityId: header.jurisdictionMunicipalityId,
+        name: header.jurisdictionName ?? header.city ?? "City",
+        type: "City", usesCountyOrdinance: false, hasOrdinance: true,
+      }];
+    }
 
     currentStep.value = 1;
     reportProgress.value = 10;
@@ -1623,5 +1957,90 @@ async function handleFinalize(): Promise<void> {
   .parcel-bar {
     gap: 12px;
   }
+}
+.jurisdiction-block {
+  margin: 4px 0 14px;
+}
+.jurisdiction-choice {
+  display: flex;
+  gap: 20px;
+  margin: 4px 0;
+  flex-wrap: wrap;
+}
+.radio-option,
+.checkbox-option {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.checkbox-option {
+  margin: 8px 0;
+}
+.city-picker {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 560px;
+}
+.link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #185fa5;
+  font-size: 13px;
+  cursor: pointer;
+  text-align: left;
+  margin-right: 6px;
+}
+.link-btn:hover {
+  text-decoration: underline;
+}
+.add-city-panel {
+  border: 1px solid #d5dbe1;
+  border-radius: 8px;
+  padding: 12px 14px;
+  background: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.add-city-title {
+  font-size: 13px;
+  font-weight: 600;
+}
+.add-city-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.add-city-type {
+  max-width: 120px;
+}
+.add-city-result {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.add-city-found {
+  font-size: 13px;
+}
+.add-city-actions {
+  display: flex;
+  gap: 8px;
+}
+.conf-high {
+  color: #2e7d32;
+  font-weight: 600;
+}
+.conf-medium {
+  color: #b26a00;
+  font-weight: 600;
+}
+.conf-low {
+  color: #c62828;
+  font-weight: 600;
 }
 </style>
