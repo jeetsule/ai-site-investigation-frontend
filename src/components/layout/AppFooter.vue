@@ -8,13 +8,15 @@
 
       <div class="footer-right-wrap text-md-end">
         <div class="footer-right">{{ rightText }}</div>
-        <div class="footer-credit">Created by Rhea Solutions</div>
+        <div class="footer-credit">Created by Rhea Solutions · Version {{ appVersion }}</div>
       </div>
     </div>
   </footer>
 </template>
 
 <script setup lang="ts">
+import { appVersion } from "@/appInfo";
+
 withDefaults(
   defineProps<{
     leftText?: string;

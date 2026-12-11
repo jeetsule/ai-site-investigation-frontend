@@ -132,6 +132,7 @@
                   Need access?
                   <a href="#" class="link-action">Contact your administrator</a>
                 </small>
+                <div class="footer-text mt-2" style="font-size: 12px; opacity: 0.75">Version {{ appVersion }}</div>
               </div>
             </div>
           </div>
@@ -145,6 +146,7 @@
 import { reactive, ref } from "vue";
 import { useRouter } from "vue-router";
 import { authenticateUser } from "@/api/authService";
+import { appVersion } from "@/appInfo";
 
 const router = useRouter();
 const loading = ref(false);
