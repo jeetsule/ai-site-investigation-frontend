@@ -193,20 +193,25 @@
                   </option>
                 </select>
                 <button
-                  v-if="!isJurisdictionLocked && !addCity.open"
+                  v-if="allowAddCity && !isJurisdictionLocked && !addCity.open"
                   type="button"
                   class="link-btn"
                   @click="openAddCity"
                 >
                   + Add a city / town
                 </button>
+                <div v-if="!allowAddCity && !isJurisdictionLocked" class="admin-notice">
+                  City or town not listed, or shown as <em>no ordinance on file</em>? Contact your
+                  administrator to add it. A report for a site inside city limits can't be generated
+                  until the city's ordinance is on file.
+                </div>
                 <div v-if="citiesLoadFailed" class="field-error">
                   Could not load cities for this county.
                 </div>
               </template>
 
               <!-- Add a city -->
-              <div v-if="addCity.open" class="add-city-panel">
+              <div v-if="allowAddCity && addCity.open" class="add-city-panel">
                 <div class="add-city-title">Add a city / town in {{ form.county }} County, {{ form.state }}</div>
                 <div class="add-city-row">
                   <select v-model="addCity.type" class="field-input add-city-type">
@@ -421,6 +426,10 @@
             <div class="progress-bar-shell">
               <div class="progress-bar-fill" :style="{ width: `${reportProgress}%` }" />
             </div>
+            <div class="generating-footnote">
+              You can leave this page; the report keeps generating and appears in your reports list.
+              <button type="button" class="link-btn" @click="startNewReport">Start a new report instead</button>
+            </div>
           </div>
 
           <!-- Error state -->
@@ -435,6 +444,9 @@
               </button>
               <button type="button" class="secondary-btn" @click="goToStep(0)">
                 ← Back to parcel info
+              </button>
+              <button type="button" class="link-btn" @click="startNewReport">
+                Start a new report instead
               </button>
             </div>
           </div>
@@ -999,6 +1011,10 @@ function onCitySelected(): void {
   if (selectedCity.value) form.city = selectedCity.value.name;
 }
 
+// "Add a city" is for administrators. Hidden unless VITE_ALLOW_ADD_CITY=true
+// (e.g. in an admin's local .env.development.local); PMs see a contact-admin notice.
+const allowAddCity = import.meta.env.VITE_ALLOW_ADD_CITY === "true";
+
 // "Add a city"
 const addCity = reactive({
   open: false,
@@ -1108,11 +1124,11 @@ function validateStep0(): boolean {
   }
   if (form.jurisdictionKind === "city") {
     if (!selectedCity.value) {
-      alert("Select the city / town, or add it with \"+ Add a city / town\".");
+      alert("Select the city / town. If it isn't listed, contact your administrator to add it.");
       return false;
     }
     if (!selectedCity.value.hasOrdinance) {
-      alert(`No ordinance on file for ${selectedCity.value.name}. Add it with "+ Add a city / town".`);
+      alert(`No ordinance on file for ${selectedCity.value.name}. Contact your administrator to add it.`);
       return false;
     }
   }
@@ -1332,11 +1348,19 @@ onMounted(async () => {
   if (!lastId) return;
   try {
     const statusRes = await getGenerationStatus(lastId);
-    const status = statusRes?.data?.status;
-    if (status !== "Queued" && status !== "Running") return;
+    const st = statusRes?.data ?? {};
+    const status = st.status;
+    if (status !== "Queued" && status !== "Running" && status !== "Failed") return;
 
     const header = (await getSirById(lastId))?.data;
     if (!header) return;
+
+    // Only resume the signed-in user's own report
+    const me = (localStorage.getItem("userId") || "").toLowerCase();
+    if (header.userId && me && String(header.userId).toLowerCase() !== me) {
+      localStorage.removeItem("currentReportId");
+      return;
+    }
 
     sirReportId.value = lastId;
     form.parcelId = header.parcelId ?? "";
@@ -1360,12 +1384,24 @@ onMounted(async () => {
     }
 
     currentStep.value = 1;
+    if (status === "Failed") {
+      // Back to the error screen, so Retry is available after a reload or sign-in
+      showGenerationError(st.error || "");
+      return;
+    }
     reportProgress.value = 10;
     beginPolling();
   } catch {
     /* nothing to resume */
   }
 });
+
+/** Leave the report generating (it finishes on the server) and open an empty wizard. */
+function startNewReport(): void {
+  stopPolling();
+  localStorage.removeItem("currentReportId");
+  window.location.reload();
+}
 
 // ── Map sections ──────────────────────────────────────────────────────────────
 function mapSectionsFromResponse(data: any): void {
@@ -2042,5 +2078,22 @@ async function handleFinalize(): Promise<void> {
 .conf-low {
   color: #c62828;
   font-weight: 600;
+}
+.admin-notice {
+  font-size: 12.5px;
+  color: #6b4e00;
+  background: #fff8e1;
+  border: 1px solid #f3dfa2;
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+.generating-footnote {
+  margin-top: 12px;
+  font-size: 12px;
+  color: #6b7280;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
 }
 </style>

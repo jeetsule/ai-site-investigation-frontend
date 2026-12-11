@@ -67,6 +67,7 @@ function logout() {
   localStorage.removeItem("userId");
   localStorage.removeItem("userEmail");
   localStorage.removeItem("name");
+  localStorage.removeItem("currentReportId"); // don't resume this user's report for the next one
   router.push("/login");
 }
 </script>
