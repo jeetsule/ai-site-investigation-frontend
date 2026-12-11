@@ -18,8 +18,7 @@
             <circle cx="12" cy="12" r="9" /><path d="M12 11v5" /><path d="M12 8h.01" />
           </svg>
           <span>
-            <strong>Limited coverage (beta).</strong> Currently available for
-            <strong>Jefferson County, AL</strong> and <strong>Richland County, SC</strong>.
+            <strong>Limited coverage (pilot).</strong> {{ coverageText }}
           </span>
         </div>
 
@@ -804,12 +803,21 @@ const form = reactive({
   cityMunicipalityId: null as number | null,
 });
 
+// ── Coverage banner ───────────────────────────────────────────────────────────
+// Per environment (VITE_COVERAGE_TEXT in .env.production / .env.development).
+const coverageText =
+  import.meta.env.VITE_COVERAGE_TEXT ||
+  "Retail and restaurant sites in the jurisdictions loaded so far. Contact your administrator for others.";
+
 // ── Property types ────────────────────────────────────────────────────────────
-// Beta: only these codes are selectable; the rest show as "Coming soon".
-// RETAIL_SMALL_FORMAT = "Retail - Small Format / Discount Variety" (matches the Jefferson demo parcel)
+// Pilot: only these codes are selectable; the rest show as "Coming soon".
+//   RETAIL_SMALL_FORMAT  Retail - Small Format / Discount Variety
+//   QSR_DRIVE_THRU       Restaurant - Fast Food with Drive-Through
+//   RESTAURANT_SIT_DOWN  Restaurant - Sit-Down
+// (GMC's past SIRs: about 80% restaurant, most of the rest retail.)
 const route = useRoute();
 
-const ENABLED_PROPERTY_TYPE_CODES = ["RETAIL_SMALL_FORMAT"];
+const ENABLED_PROPERTY_TYPE_CODES = ["RETAIL_SMALL_FORMAT", "QSR_DRIVE_THRU", "RESTAURANT_SIT_DOWN"];
 
 const propertyTypes = ref<PropertyTypeOption[]>([]);
 const propertyTypesLoading = ref(true);
