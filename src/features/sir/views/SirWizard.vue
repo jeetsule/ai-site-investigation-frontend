@@ -662,6 +662,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
+import { useRoute } from "vue-router";
 import AppShell from "@/components/layout/AppShell.vue";
 import SirSectionCard from "@/components/sir/SirSectionCard.vue";
 import SirUtilitiesSectionCard from "@/components/sir/SirUtilitiesSectionCard.vue";
@@ -806,6 +807,8 @@ const form = reactive({
 // ── Property types ────────────────────────────────────────────────────────────
 // Beta: only these codes are selectable; the rest show as "Coming soon".
 // RETAIL_SMALL_FORMAT = "Retail - Small Format / Discount Variety" (matches the Jefferson demo parcel)
+const route = useRoute();
+
 const ENABLED_PROPERTY_TYPE_CODES = ["RETAIL_SMALL_FORMAT"];
 
 const propertyTypes = ref<PropertyTypeOption[]>([]);
@@ -1341,28 +1344,31 @@ async function retryGeneration(): Promise<void> {
   await startGeneration();
 }
 
-// ── Resume after a page reload ────────────────────────────────────────────────
-// If the last report started from this browser is still generating, pick it back up.
+// ── Open a saved report / resume after a reload ───────────────────────────────
+// /sir-wizard?reportId=<id>  → the reports list's "Open": any state, the PM's own report.
+// No query string            → resume the last report started in this browser, but only
+//                              while it is generating or after it failed.
 onMounted(async () => {
-  const lastId = localStorage.getItem("currentReportId");
-  if (!lastId) return;
+  const requested = typeof route.query.reportId === "string" ? route.query.reportId : null;
+  const id = requested ?? localStorage.getItem("currentReportId");
+  if (!id) return;
   try {
-    const statusRes = await getGenerationStatus(lastId);
-    const st = statusRes?.data ?? {};
-    const status = st.status;
-    if (status !== "Queued" && status !== "Running" && status !== "Failed") return;
+    const st = (await getGenerationStatus(id))?.data ?? {};
+    const status: string = st.status ?? "NotStarted";
+    if (!requested && status !== "Queued" && status !== "Running" && status !== "Failed") return;
 
-    const header = (await getSirById(lastId))?.data;
+    const header = (await getSirById(id))?.data;
     if (!header) return;
 
-    // Only resume the signed-in user's own report
+    // Only the signed-in user's own reports
     const me = (localStorage.getItem("userId") || "").toLowerCase();
     if (header.userId && me && String(header.userId).toLowerCase() !== me) {
-      localStorage.removeItem("currentReportId");
+      if (!requested) localStorage.removeItem("currentReportId");
       return;
     }
 
-    sirReportId.value = lastId;
+    sirReportId.value = id;
+    reportDataId.value = header.sirReportDataId ?? "";
     form.parcelId = header.parcelId ?? "";
     form.projectName = header.projectName ?? "";
     form.zipCode = header.zipCode ?? "";
@@ -1384,15 +1390,29 @@ onMounted(async () => {
     }
 
     currentStep.value = 1;
+    localStorage.setItem("currentReportId", id);
+
+    if (status === "Queued" || status === "Running") {
+      reportProgress.value = 10;
+      beginPolling();
+      return;
+    }
     if (status === "Failed") {
-      // Back to the error screen, so Retry is available after a reload or sign-in
+      // Error screen, so Retry is available after a reload, a sign-in or from the list
       showGenerationError(st.error || "");
       return;
     }
-    reportProgress.value = 10;
-    beginPolling();
+
+    // Completed (or generated before queued generation existed): open Review & edit
+    if (header.planningZoningJson || header.parkingJson) {
+      mapSectionsFromResponse(header);
+      if (header.sourceDocuments?.length) sourceDocuments.value = header.sourceDocuments;
+      reportGenerated.value = true;
+    } else {
+      showGenerationError("This report was never generated. Click Retry to generate it.");
+    }
   } catch {
-    /* nothing to resume */
+    /* nothing to open */
   }
 });
 
@@ -1400,7 +1420,7 @@ onMounted(async () => {
 function startNewReport(): void {
   stopPolling();
   localStorage.removeItem("currentReportId");
-  window.location.reload();
+  window.location.assign(window.location.pathname); // drop ?reportId= so it doesn't reopen
 }
 
 // ── Map sections ──────────────────────────────────────────────────────────────

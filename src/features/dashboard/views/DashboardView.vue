@@ -123,6 +123,13 @@
                   </span>
                 </td>
                 <td class="text-end pe-4">
+                  <router-link
+                    :to="{ name: 'new-sir', query: { reportId: item.sirReportId } }"
+                    class="btn btn-link archive-link p-0 me-3"
+                    title="Open the report to review, edit and finalize the PDF"
+                  >
+                    <span class="small">Open</span>
+                  </router-link>
                   <button
                     type="button"
                     class="btn btn-link archive-link p-0"
