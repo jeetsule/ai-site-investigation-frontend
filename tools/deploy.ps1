@@ -45,10 +45,15 @@ Step 'Building'
 $env:VITE_API_BASE_URL = $ApiUrl.TrimEnd('/')
 $env:VITE_PARCEL_URL   = $ParcelUrl.TrimEnd('/')
 if ($CoverageText) { $env:VITE_COVERAGE_TEXT = $CoverageText }
+# Version shown on the login page and footer: the release tag, else the commit
+$env:VITE_APP_VERSION = if ($Tag) { $Tag } else { git rev-parse --short HEAD }
+Write-Host "Version: $env:VITE_APP_VERSION"
 Write-Host "API:    $env:VITE_API_BASE_URL"
 Write-Host "Parcel: $env:VITE_PARCEL_URL"
 npm ci
-npm run build -- --mode production
+# vite build defaults to mode 'production'. Don't pass '-- --mode production':
+# PowerShell drops the '--' and Vite then reads 'production' as the project folder.
+npm run build
 if ($LASTEXITCODE) { throw 'Build failed.' }
 if (-not (Test-Path dist/staticwebapp.config.json)) { throw 'dist/staticwebapp.config.json missing (public/ should hold it).' }
 

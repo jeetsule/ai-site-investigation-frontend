@@ -14,7 +14,7 @@
       <div class="d-flex align-items-center gap-2 flex-wrap app-header-actions">
         <slot name="actions" />
 
-        <span class="env-badge">UAT Site</span>
+        <span v-if="envLabel" class="env-badge">{{ envLabel }}</span>
 
         <div class="dropdown user-menu">
           <button
@@ -54,6 +54,7 @@
 
 <script setup lang="ts">
 import { useRouter } from "vue-router";
+import { envLabel } from "@/appInfo";
 
 defineProps<{
   title: string;
